@@ -1,0 +1,56 @@
+# Smart Street Lighting — Aplikasi Mobile (Expo Go)
+
+Aplikasi Android/iOS tanpa login yang terhubung ke ESP32 di Wokwi lewat MQTT. Fiturnya sama dengan `web/public/index.html`, dengan tampilan lebih lengkap.
+
+## Fitur
+- Gambar lampu jalan: siang/malam dan lampu nyala/mati mengikuti data **dari Wokwi** (bukan tebakan aplikasi).
+- Tombol **Siang** dan **Malam**: mengatur kondisi cahaya di ESP32. Siang membuat lampu mati, malam membuat lampu menyala.
+- Tombol **Matikan Lampu (manual)**: lampu mati apa pun kondisinya. Tekan lagi untuk **Kembali Otomatis**.
+- Link **Kembali pakai slider Lux di Wokwi**: mengembalikan ke sensor LDR.
+- Status langsung: ADC dengan bar ambang, mode, perintah, alarm, ambang, usia data.
+- Konfirmasi perintah: aplikasi menunggu telemetry dari ESP32 yang membuktikan perintah diterapkan. Bila tidak ada balasan dalam 6 detik, muncul pesan galat.
+- Daftar peristiwa dari ESP32, dan pengaturan awalan topik MQTT (ikon gir).
+- Menyambung ulang otomatis bila internet putus.
+
+## Cara menjalankan
+1. Pasang **Expo Go** (Play Store / App Store) di HP. Proyek ini memakai Expo SDK 58, jadi gunakan Expo Go versi terbaru.
+2. Di laptop, dari folder ini:
+   ```
+   npm install
+   npx expo start
+   ```
+3. Pindai QR yang muncul dengan Expo Go (Android) atau kamera (iOS). HP dan laptop harus satu Wi-Fi. Bila tidak terhubung (Wi-Fi tamu/kampus atau firewall), pakai:
+   ```
+   npx expo start --tunnel
+   ```
+4. Buka Wokwi (proyek IOT), jalankan simulasi, dan biarkan **tab Wokwi terbuka di depan** (simulasi berhenti bila tab tersembunyi). Sketch harus yang terbaru dari `sketch.ino` (sudah ada topik `cmd/light`).
+5. Status di aplikasi berubah menjadi **Wokwi tersambung**. Tombol aktif hanya saat Wokwi mengirim data.
+
+## Build APK dan update otomatis (EAS)
+Proyek sudah terhubung ke Expo: `@nusaaplikasi/smart-street-lighting` (ID di `app.json`). Perlu login Expo di komputer (`npx eas-cli login`, dilakukan Anda sendiri).
+
+**Build APK (sekali saja, atau saat versi aplikasi/native berubah):**
+```
+npx eas-cli build --platform android --profile production
+```
+Hasilnya tautan unduh APK di <https://expo.dev/accounts/nusaaplikasi/projects/smart-street-lighting/builds>. Buka tautan itu atau pindai QR-nya di HP, unduh, lalu pasang (izinkan "pasang dari sumber tidak dikenal"). Build memakai saluran (channel) `production`. iOS tidak bisa dipasang langsung tanpa akun Apple Developer berbayar.
+
+**Update tanpa build ulang (OTA):** setelah mengubah kode JavaScript/tampilan:
+```
+npx eas-cli update --channel production --message "ringkasan perubahan"
+```
+Aplikasi di HP mengunduh update saat dibuka, lalu dipakai pada pembukaan berikutnya (atau setelah ditutup dan dibuka lagi). Batasannya: OTA hanya untuk kode JS dan aset. Bila Anda menambah pustaka native, mengubah izin/ikon/`app.json` native, atau menaikkan `version`, build APK harus diulang. Update hanya sampai ke APK dengan `version` yang sama (`runtimeVersion` mengikuti versi aplikasi).
+
+## Catatan
+- Aplikasi memakai broker publik `broker.hivemq.com` lewat WebSocket aman (port 8884). HP butuh internet. Broker publik tidak privat: jangan kirim data rahasia.
+- Awalan topik bawaan `sekolah/siraj/streetlight/01` harus sama dengan `TOPIC_PREFIX` di sketch. Ubah lewat ikon gir bila perlu.
+- Tidak ada token atau kata sandi di aplikasi ini.
+
+## Struktur
+- `App.tsx` — layar utama dan pengaturan
+- `src/mqttClient.ts` — klien MQTT (Paho, WebSocket) dengan sambung ulang
+- `src/useStreetLight.ts` — status, perintah, dan konfirmasi dari ESP32
+- `src/components/Scene.tsx` — gambar lampu jalan (SVG)
+
+## Status pengujian
+Diuji: pengetikan (`tsc`), `expo-doctor` (20/20), bundel Android berhasil, klien MQTT di Node terhadap broker asli, dan tampilan versi web dengan ESP32 tiruan. **Belum diuji di Expo Go pada HP sungguhan.**

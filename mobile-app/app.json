@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "Smart Street Lighting",
+    "slug": "smart-street-lighting",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.nusa.smartstreetlighting"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.nusa.smartstreetlighting"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "backgroundColor": "#0B1020",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "fallbackToCacheTimeout": 0,
+      "checkAutomatically": "ON_LOAD",
+      "url": "https://u.expo.dev/d8ae623a-ad9b-4951-8cc6-bcded8189d64"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "d8ae623a-ad9b-4951-8cc6-bcded8189d64"
+      }
+    },
+    "owner": "nusaaplikasi"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "author": "Siraj - Smart Street Lighting",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-photoresistor-sensor", "id": "ldr1", "top": 30, "left": -230, "attrs": {} },
+    { "type": "wokwi-resistor", "id": "r1", "top": 40, "left": 230, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-led", "id": "led1", "top": 130, "left": 242, "attrs": { "color": "yellow", "label": "Lampu Jalan" } },
+    { "type": "wokwi-pushbutton", "id": "btn_mode", "top": 230, "left": 200, "attrs": { "color": "green", "label": "MODE", "key": "m" } },
+    { "type": "wokwi-pushbutton", "id": "btn_fault", "top": 300, "left": 200, "attrs": { "color": "red", "label": "GANGGUAN", "key": "g" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "ldr1:VCC", "esp:3V3", "red", [ "h0" ] ],
+    [ "ldr1:GND", "esp:GND.1", "black", [ "h0" ] ],
+    [ "ldr1:AO", "esp:34", "orange", [ "h0" ] ],
+    [ "esp:23", "r1:1", "green", [ "h0" ] ],
+    [ "r1:2", "led1:A", "green", [ "h0" ] ],
+    [ "led1:C", "esp:GND.2", "black", [ "h0" ] ],
+    [ "btn_mode:1.l", "esp:18", "blue", [ "h0" ] ],
+    [ "btn_mode:2.l", "esp:GND.2", "black", [ "h0" ] ],
+    [ "btn_fault:1.l", "esp:19", "purple", [ "h0" ] ],
+    [ "btn_fault:2.l", "esp:GND.2", "black", [ "h0" ] ]
+  ],
+  "dependencies": {}
+}

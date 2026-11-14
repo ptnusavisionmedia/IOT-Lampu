@@ -1,0 +1,932 @@
+[
+  {
+    "id": "tab_ssl",
+    "type": "tab",
+    "label": "Smart Street Lighting",
+    "disabled": false,
+    "info": "Flow Smart Street Lighting. Token Telegram dibaca dari variabel lingkungan, tidak disimpan di flow."
+  },
+  {
+    "id": "broker1",
+    "type": "mqtt-broker",
+    "name": "Broker publik HiveMQ",
+    "broker": "broker.hivemq.com",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "30",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "ui_base",
+    "type": "ui-base",
+    "name": "Smart Street Lighting",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default",
+    "showReconnectNotification": true,
+    "notificationDisplayTime": 1,
+    "showDisconnectNotification": true,
+    "allowInstall": true
+  },
+  {
+    "id": "ui_theme1",
+    "type": "ui-theme",
+    "name": "Tema Lampu Jalan",
+    "colors": {
+      "surface": "#ffffff",
+      "primary": "#1f3a93",
+      "bgPage": "#eef1f6",
+      "groupBg": "#ffffff",
+      "groupOutline": "#cccccc"
+    },
+    "sizes": {
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "6px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "ui_page1",
+    "type": "ui-page",
+    "name": "Smart Street Lighting",
+    "ui": "ui_base",
+    "path": "/lampu",
+    "icon": "lightbulb",
+    "layout": "grid",
+    "theme": "ui_theme1",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": "0",
+        "cols": "6"
+      },
+      {
+        "name": "Tablet",
+        "px": "576",
+        "cols": "6"
+      },
+      {
+        "name": "Small Desktop",
+        "px": "768",
+        "cols": "12"
+      },
+      {
+        "name": "Desktop",
+        "px": "1024",
+        "cols": "12"
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  },
+  {
+    "id": "g_status",
+    "type": "ui-group",
+    "name": "Status Perangkat (dari telemetry ESP32)",
+    "page": "ui_page1",
+    "width": "6",
+    "height": "1",
+    "order": 1,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "g_gauge",
+    "type": "ui-group",
+    "name": "Sensor LDR",
+    "page": "ui_page1",
+    "width": "6",
+    "height": "1",
+    "order": 2,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "g_chart",
+    "type": "ui-group",
+    "name": "Grafik ADC",
+    "page": "ui_page1",
+    "width": "12",
+    "height": "1",
+    "order": 3,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "g_ctrl",
+    "type": "ui-group",
+    "name": "Kontrol",
+    "page": "ui_page1",
+    "width": "6",
+    "height": "1",
+    "order": 4,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "g_log",
+    "type": "ui-group",
+    "name": "Log Kejadian (maks. 40 baris)",
+    "page": "ui_page1",
+    "width": "6",
+    "height": "1",
+    "order": 5,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "t_panel",
+    "type": "ui-template",
+    "z": "tab_ssl",
+    "group": "g_status",
+    "page": "",
+    "ui": "",
+    "name": "Panel status",
+    "order": 1,
+    "width": "6",
+    "height": "0",
+    "head": "",
+    "format": "<template>\n  <div v-if=\"msg && msg.payload && msg.payload.ready\" class=\"sl\">\n    <div class=\"row\">\n      <span class=\"dot\" :class=\"msg.payload.online && !msg.payload.stale ? 'on' : 'bad'\"></span>\n      Perangkat: <b>{{ msg.payload.stale ? 'DATA KEDALUWARSA' : (msg.payload.online === false ? 'OFFLINE' : 'ONLINE') }}</b>\n      <span class=\"muted\"> (status MQTT: {{ msg.payload.online === null ? '-' : (msg.payload.online ? 'online' : 'offline') }})</span>\n    </div>\n    <div class=\"row muted\">Telemetry terakhir: {{ msg.payload.last_time }} ({{ msg.payload.age_s }} dtk lalu) | sampel #{{ msg.payload.seq }}</div>\n    <hr/>\n    <div class=\"row\">Mode aktif: <b>{{ msg.payload.mode }}</b></div>\n    <div class=\"row\"><span class=\"dot\" :class=\"msg.payload.lamp_command ? 'on' : 'off'\"></span> Perintah lampu: <b>{{ msg.payload.lamp_command ? 'ON' : 'OFF' }}</b></div>\n    <div class=\"row\"><span class=\"dot\" :class=\"msg.payload.lamp_output ? 'on' : 'off'\"></span> Output simulasi (LED): <b>{{ msg.payload.lamp_output ? 'ON' : 'OFF' }}</b></div>\n    <div class=\"row\"><span class=\"dot\" :class=\"msg.payload.fault_simulated ? 'bad' : 'off'\"></span> Gangguan simulasi: <b>{{ msg.payload.fault_simulated ? 'AKTIF' : 'tidak' }}</b></div>\n    <div class=\"row\"><span class=\"dot\" :class=\"msg.payload.alarm ? 'bad' : 'off'\"></span> Alarm: <b>{{ msg.payload.alarm ? 'ALARM' : 'normal' }}</b></div>\n    <hr/>\n    <div class=\"row\">ADC: <b>{{ msg.payload.adc }}</b> <span class=\"muted\">(mentah, bukan lux; tinggi = gelap)</span></div>\n    <div class=\"row\">Ambang yang diterapkan ESP32: ON &ge; <b>{{ msg.payload.thr_on }}</b>, OFF &le; <b>{{ msg.payload.thr_off }}</b></div>\n  </div>\n  <div v-else>Menunggu data dari ESP32...</div>\n</template>\n<style>\n.sl .row { margin: 4px 0; font-size: 14px; }\n.sl .muted { color: #777; font-size: 12px; }\n.sl .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: middle; border: 1px solid #888; }\n.sl .dot.on { background: #2ecc71; }\n.sl .dot.off { background: #d0d0d0; }\n.sl .dot.bad { background: #e74c3c; }\n</style>",
+    "storeOutMessages": true,
+    "passthru": true,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 1080,
+    "y": 140,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "t_log",
+    "type": "ui-template",
+    "z": "tab_ssl",
+    "group": "g_log",
+    "page": "",
+    "ui": "",
+    "name": "Log kejadian",
+    "order": 1,
+    "width": "6",
+    "height": "0",
+    "head": "",
+    "format": "<template>\n  <div style=\"max-height:260px; overflow-y:auto; font-family:monospace; font-size:12px;\">\n    <div v-if=\"msg && msg.payload && msg.payload.log && msg.payload.log.length\" v-for=\"(l, i) in msg.payload.log\" :key=\"i\">{{ l }}</div>\n    <div v-else>Belum ada kejadian.</div>\n  </div>\n</template>",
+    "storeOutMessages": true,
+    "passthru": true,
+    "resendOnRefresh": true,
+    "templateScope": "local",
+    "className": "",
+    "x": 1080,
+    "y": 200,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "g_adc",
+    "type": "ui-gauge",
+    "z": "tab_ssl",
+    "name": "Gauge ADC",
+    "group": "g_gauge",
+    "order": 1,
+    "width": "6",
+    "height": "4",
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "ADC LDR (mentah, bukan lux)",
+    "units": "ADC",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#f5c542"
+      },
+      {
+        "from": "1800",
+        "color": "#9aa0a6"
+      },
+      {
+        "from": "2500",
+        "color": "#1f3a93"
+      }
+    ],
+    "min": 0,
+    "max": 4095,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 1080,
+    "y": 280,
+    "wires": []
+  },
+  {
+    "id": "c_adc",
+    "type": "ui-chart",
+    "z": "tab_ssl",
+    "group": "g_chart",
+    "name": "Grafik ADC",
+    "label": "ADC terhadap waktu (5 menit terakhir)",
+    "order": 1,
+    "chartType": "line",
+    "category": "topic",
+    "categoryType": "msg",
+    "xAxisLabel": "",
+    "xAxisProperty": "",
+    "xAxisPropertyType": "timestamp",
+    "xAxisType": "time",
+    "xAxisFormat": "",
+    "xAxisFormatType": "auto",
+    "yAxisLabel": "ADC",
+    "yAxisProperty": "payload",
+    "yAxisPropertyType": "msg",
+    "ymin": "0",
+    "ymax": "4095",
+    "action": "append",
+    "stackSeries": false,
+    "pointShape": "circle",
+    "pointRadius": 2,
+    "showLegend": false,
+    "removeOlder": "5",
+    "removeOlderUnit": "60",
+    "removeOlderPoints": "300",
+    "colors": [
+      "#1f3a93",
+      "#ff7f0e",
+      "#2ca02c"
+    ],
+    "textColor": [
+      "#666666"
+    ],
+    "textColorDefault": true,
+    "gridColor": [
+      "#e5e5e5"
+    ],
+    "gridColorDefault": true,
+    "width": "12",
+    "height": "5",
+    "className": "",
+    "interpolation": "linear",
+    "x": 1080,
+    "y": 340,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "b_auto",
+    "type": "ui-button",
+    "z": "tab_ssl",
+    "group": "g_ctrl",
+    "name": "AUTO",
+    "label": "AUTO",
+    "order": 1,
+    "width": "2",
+    "height": "1",
+    "emulateClick": false,
+    "tooltip": "",
+    "color": "#ffffff",
+    "bgcolor": "#1f3a93",
+    "className": "",
+    "icon": "",
+    "iconPosition": "left",
+    "payload": "{\"mode\":\"AUTO\"}",
+    "payloadType": "json",
+    "topic": "topic",
+    "topicType": "msg",
+    "buttonColor": "#1f3a93",
+    "textColor": "#ffffff",
+    "iconColor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "pointerdownPayload": "",
+    "pointerdownPayloadType": "str",
+    "enablePointerup": false,
+    "pointerupPayload": "",
+    "pointerupPayloadType": "str",
+    "x": 130,
+    "y": 100,
+    "wires": [
+      [
+        "f_cmdlog",
+        "m_out_mode"
+      ]
+    ]
+  },
+  {
+    "id": "b_on",
+    "type": "ui-button",
+    "z": "tab_ssl",
+    "group": "g_ctrl",
+    "name": "MANUAL ON",
+    "label": "MANUAL ON",
+    "order": 2,
+    "width": "2",
+    "height": "1",
+    "emulateClick": false,
+    "tooltip": "",
+    "color": "#ffffff",
+    "bgcolor": "#2e7d32",
+    "className": "",
+    "icon": "",
+    "iconPosition": "left",
+    "payload": "{\"mode\":\"MANUAL_ON\"}",
+    "payloadType": "json",
+    "topic": "topic",
+    "topicType": "msg",
+    "buttonColor": "#2e7d32",
+    "textColor": "#ffffff",
+    "iconColor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "pointerdownPayload": "",
+    "pointerdownPayloadType": "str",
+    "enablePointerup": false,
+    "pointerupPayload": "",
+    "pointerupPayloadType": "str",
+    "x": 130,
+    "y": 150,
+    "wires": [
+      [
+        "f_cmdlog",
+        "m_out_mode"
+      ]
+    ]
+  },
+  {
+    "id": "b_off",
+    "type": "ui-button",
+    "z": "tab_ssl",
+    "group": "g_ctrl",
+    "name": "MANUAL OFF",
+    "label": "MANUAL OFF",
+    "order": 3,
+    "width": "2",
+    "height": "1",
+    "emulateClick": false,
+    "tooltip": "",
+    "color": "#ffffff",
+    "bgcolor": "#616161",
+    "className": "",
+    "icon": "",
+    "iconPosition": "left",
+    "payload": "{\"mode\":\"MANUAL_OFF\"}",
+    "payloadType": "json",
+    "topic": "topic",
+    "topicType": "msg",
+    "buttonColor": "#616161",
+    "textColor": "#ffffff",
+    "iconColor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "pointerdownPayload": "",
+    "pointerdownPayloadType": "str",
+    "enablePointerup": false,
+    "pointerupPayload": "",
+    "pointerupPayloadType": "str",
+    "x": 130,
+    "y": 200,
+    "wires": [
+      [
+        "f_cmdlog",
+        "m_out_mode"
+      ]
+    ]
+  },
+  {
+    "id": "txt_info",
+    "type": "ui-text",
+    "z": "tab_ssl",
+    "group": "g_ctrl",
+    "name": "Info kontrol",
+    "label": "Catatan",
+    "order": 4,
+    "width": "6",
+    "height": "1",
+    "format": "Tombol hanya MENGIRIM perintah. Status asli ada di panel Status (dari telemetry ESP32).",
+    "layout": "col-center",
+    "style": false,
+    "font": "",
+    "fontSize": 12,
+    "color": "#717171",
+    "wrapText": true,
+    "className": "",
+    "value": "",
+    "valueType": "str",
+    "x": 130,
+    "y": 250,
+    "wires": []
+  },
+  {
+    "id": "form_thr",
+    "type": "ui-form",
+    "z": "tab_ssl",
+    "group": "g_ctrl",
+    "name": "Form ambang",
+    "label": "Ambang ADC (0-4095, OFF < ON, selisih min. 100)",
+    "order": 5,
+    "width": "6",
+    "height": "5",
+    "options": [
+      {
+        "label": "Ambang ON (ADC >=)",
+        "key": "threshold_on",
+        "type": "number",
+        "required": true,
+        "rows": null
+      },
+      {
+        "label": "Ambang OFF (ADC <=)",
+        "key": "threshold_off",
+        "type": "number",
+        "required": true,
+        "rows": null
+      }
+    ],
+    "formValue": {
+      "threshold_on": 2500,
+      "threshold_off": 1800
+    },
+    "payload": "",
+    "submit": "Terapkan",
+    "cancel": "Reset",
+    "resetOnSubmit": false,
+    "topic": "topic",
+    "topicType": "msg",
+    "splitLayout": false,
+    "className": "",
+    "passthru": false,
+    "dropdownOptions": [],
+    "x": 130,
+    "y": 320,
+    "wires": [
+      [
+        "f_valthr"
+      ]
+    ]
+  },
+  {
+    "id": "m_in_tel",
+    "type": "mqtt in",
+    "z": "tab_ssl",
+    "name": "telemetry",
+    "topic": "sekolah/siraj/streetlight/01/telemetry",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "broker1",
+    "nl": false,
+    "rap": false,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 420,
+    "wires": [
+      [
+        "f_hub",
+        "f_adc",
+        "f_tg"
+      ]
+    ]
+  },
+  {
+    "id": "m_in_stat",
+    "type": "mqtt in",
+    "z": "tab_ssl",
+    "name": "status",
+    "topic": "sekolah/siraj/streetlight/01/status",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "broker1",
+    "nl": false,
+    "rap": false,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 480,
+    "wires": [
+      [
+        "f_hub",
+        "f_tg"
+      ]
+    ]
+  },
+  {
+    "id": "m_in_cfg",
+    "type": "mqtt in",
+    "z": "tab_ssl",
+    "name": "config",
+    "topic": "sekolah/siraj/streetlight/01/config",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "broker1",
+    "nl": false,
+    "rap": false,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 540,
+    "wires": [
+      [
+        "f_hub"
+      ]
+    ]
+  },
+  {
+    "id": "m_in_evt",
+    "type": "mqtt in",
+    "z": "tab_ssl",
+    "name": "event",
+    "topic": "sekolah/siraj/streetlight/01/event",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "broker1",
+    "nl": false,
+    "rap": false,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 600,
+    "wires": [
+      [
+        "f_hub"
+      ]
+    ]
+  },
+  {
+    "id": "m_out_mode",
+    "type": "mqtt out",
+    "z": "tab_ssl",
+    "name": "cmd/mode",
+    "topic": "sekolah/siraj/streetlight/01/cmd/mode",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "broker1",
+    "x": 760,
+    "y": 120,
+    "wires": []
+  },
+  {
+    "id": "m_out_thr",
+    "type": "mqtt out",
+    "z": "tab_ssl",
+    "name": "cmd/threshold",
+    "topic": "sekolah/siraj/streetlight/01/cmd/threshold",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "broker1",
+    "x": 760,
+    "y": 320,
+    "wires": []
+  },
+  {
+    "id": "f_cmdlog",
+    "type": "function",
+    "z": "tab_ssl",
+    "name": "Catat perintah dikirim",
+    "func": "const nama = msg.payload && msg.payload.mode ? msg.payload.mode : \"?\";\nreturn { topic: \"local/log\", kind: \"KIRIM\", text: \"Perintah mode \" + nama + \" dikirim; menunggu konfirmasi telemetry\" };",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 160,
+    "wires": [
+      [
+        "f_hub"
+      ]
+    ]
+  },
+  {
+    "id": "f_valthr",
+    "type": "function",
+    "z": "tab_ssl",
+    "name": "Validasi ambang",
+    "func": "const MIN = 0, MAX = 4095, GAP = 100;\nconst p = msg.payload || {};\nconst on = Number(p.threshold_on), off = Number(p.threshold_off);\nlet err = null;\nif (!Number.isInteger(on) || !Number.isInteger(off)) err = \"Ambang harus bilangan bulat\";\nelse if (on < MIN || on > MAX || off < MIN || off > MAX) err = \"Ambang harus di rentang 0-4095\";\nelse if (off >= on) err = \"Ambang OFF harus lebih kecil dari ambang ON\";\nelse if ((on - off) < GAP) err = \"Selisih ambang ON dan OFF minimal \" + GAP;\nif (err) {\n  return [null, { topic: \"local/log\", kind: \"TOLAK\", text: err, payload: \"Ditolak: \" + err }];\n}\nreturn [\n  { payload: { threshold_on: on, threshold_off: off } },\n  { topic: \"local/log\", kind: \"KIRIM\", text: \"Ambang ON=\" + on + \" OFF=\" + off + \" dikirim; menunggu konfirmasi ESP32\", payload: \"Dikirim; tunggu konfirmasi ESP32\" }\n];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 320,
+    "wires": [
+      [
+        "m_out_thr"
+      ],
+      [
+        "f_hub",
+        "n_notif"
+      ]
+    ]
+  },
+  {
+    "id": "n_notif",
+    "type": "ui-notification",
+    "z": "tab_ssl",
+    "ui": "ui_base",
+    "position": "top right",
+    "colorDefault": true,
+    "color": "#000000",
+    "displayTime": "4",
+    "showCountdown": true,
+    "outputs": 0,
+    "allowDismiss": true,
+    "dismissText": "Tutup",
+    "allowConfirm": false,
+    "confirmText": "Confirm",
+    "raw": false,
+    "className": "",
+    "name": "Notifikasi",
+    "x": 760,
+    "y": 380,
+    "wires": []
+  },
+  {
+    "id": "f_adc",
+    "type": "function",
+    "z": "tab_ssl",
+    "name": "Ambil ADC untuk gauge & grafik",
+    "func": "if (msg.retain || !msg.payload || typeof msg.payload.adc !== \"number\") return null;\nreturn { payload: msg.payload.adc, topic: \"ADC\" };",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 420,
+    "wires": [
+      [
+        "g_adc",
+        "c_adc"
+      ]
+    ]
+  },
+  {
+    "id": "f_hub",
+    "type": "function",
+    "z": "tab_ssl",
+    "name": "Pusat status dan log",
+    "func": "const T = \"sekolah/siraj/streetlight/01\";\nconst STALE_MS = 6000;   // data dianggap kedaluwarsa jika > 6 detik tanpa telemetry\nconst MAX_LOG = 40;\nlet v = flow.get(\"view\") || { ready: false, online: null, log: [], last_ms: null, seq: null };\nconst now = Date.now();\nconst stamp = (ms) => new Date(ms).toLocaleTimeString(\"en-GB\", { hour12: false });\nconst addLog = (kind, text) => { v.log.unshift(stamp(now) + \" [\" + kind + \"] \" + text); if (v.log.length > MAX_LOG) v.log.length = MAX_LOG; };\nconst t = msg.topic || \"\";\nconst p = msg.payload;\nif (t === T + \"/telemetry\" && p && typeof p === \"object\" && typeof p.adc === \"number\") {\n  if (typeof v.seq === \"number\") {\n    if (p.seq < v.seq) addLog(\"INFO\", \"Nomor sampel reset (ESP32 mulai ulang?) \" + v.seq + \" -> \" + p.seq);\n    else if (p.seq > v.seq + 1) addLog(\"INFO\", (p.seq - v.seq - 1) + \" sampel terlewat di dashboard (seq \" + v.seq + \" -> \" + p.seq + \")\");\n  }\n  v.ready = true; v.last_ms = now; v.seq = p.seq; v.adc = p.adc; v.mode = p.mode;\n  v.lamp_command = !!p.lamp_command; v.lamp_output = !!p.lamp_output;\n  v.fault_simulated = !!p.fault_simulated; v.alarm = !!p.alarm;\n  v.thr_on = p.threshold_on; v.thr_off = p.threshold_off;\n  v.last_time = stamp(now);\n} else if (t === T + \"/status\" && p && typeof p === \"object\" && typeof p.online === \"boolean\") {\n  if (v.online !== p.online) addLog(\"KONEKSI\", p.online ? \"ESP32 ONLINE\" : \"ESP32 OFFLINE (Last Will)\");\n  v.online = p.online;\n} else if (t === T + \"/config\" && p && typeof p === \"object\") {\n  if (v.thr_on === undefined) { v.thr_on = p.threshold_on; v.thr_off = p.threshold_off; }\n} else if (t === T + \"/event\" && p && typeof p === \"object\") {\n  addLog(p.type || \"EVENT\", (p.detail || \"\") + \" (#\" + p.seq + \")\");\n} else if (t === \"local/log\") {\n  addLog(msg.kind || \"INFO\", msg.text || \"\");\n}\n// penanda kedaluwarsa dihitung ulang setiap detik (pemicu dari inject)\nv.stale = v.last_ms ? (now - v.last_ms) > STALE_MS : true;\nv.age_s = v.last_ms ? Math.round((now - v.last_ms) / 1000) : \"-\";\nif (v.last_time === undefined) v.last_time = \"-\";\nflow.set(\"view\", v);\nreturn { payload: JSON.parse(JSON.stringify(v)) };",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 760,
+    "y": 480,
+    "wires": [
+      [
+        "t_panel",
+        "t_log"
+      ]
+    ]
+  },
+  {
+    "id": "i_tick",
+    "type": "inject",
+    "z": "tab_ssl",
+    "name": "Tick 1 detik",
+    "props": [
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "1",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "1",
+    "topic": "local/tick",
+    "x": 520,
+    "y": 540,
+    "wires": [
+      [
+        "f_hub"
+      ]
+    ]
+  },
+  {
+    "id": "c_tg",
+    "type": "comment",
+    "z": "tab_ssl",
+    "name": "Telegram: token & chat ID dibaca dari variabel lingkungan TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID",
+    "info": "Jangan menulis token di flow ini.",
+    "x": 330,
+    "y": 680,
+    "wires": []
+  },
+  {
+    "id": "f_tg",
+    "type": "function",
+    "z": "tab_ssl",
+    "name": "Keputusan notifikasi (berbasis perubahan + cooldown)",
+    "func": "const T = \"sekolah/siraj/streetlight/01\";\nconst COOLDOWN = 60000; // 60 detik\nconst now = Date.now();\nconst p = msg.payload;\nconst t = msg.topic || \"\";\nlet st = context.get(\"st\") || { alarm: null, lastAlarmSent: 0, online: null, lastConnSent: 0 };\nconst remind = String(env.get(\"TELEGRAM_REMINDER\") || \"false\").toLowerCase() === \"true\";\n\n// Pesan retained (status lama dari broker saat Node-RED baru mulai) hanya jadi acuan, tidak dikirim.\nif (msg.retain) {\n  if (t === T + \"/status\" && p && typeof p.online === \"boolean\") st.online = p.online;\n  context.set(\"st\", st);\n  return null;\n}\nconst alarmText = (d, note) => \"🚨 ALARM Lampu Jalan 01\" + (note ? \" (\" + note + \")\" : \"\") +\n  \"\\nPerintah: \" + (d.lamp_command ? \"ON\" : \"OFF\") + \" | Output simulasi: \" + (d.lamp_output ? \"ON\" : \"OFF\") +\n  \"\\nGangguan simulasi: \" + (d.fault_simulated ? \"AKTIF\" : \"tidak\") +\n  \"\\nMode: \" + d.mode + \" | ADC: \" + d.adc + \" | Sampel #\" + d.seq;\nlet text = null;\nif (t === T + \"/telemetry\" && p && typeof p.alarm === \"boolean\") {\n  if (st.alarm === null) {                       // telemetry pertama setelah Node-RED mulai\n    st.alarm = p.alarm;\n    if (p.alarm) { text = alarmText(p, \"terdeteksi saat layanan dimulai\"); st.lastAlarmSent = now; }\n  } else if (p.alarm && !st.alarm) {             // alarm mulai\n    st.alarm = true; st.lastAlarmSent = now; text = alarmText(p, \"\");\n  } else if (!p.alarm && st.alarm) {             // alarm pulih\n    st.alarm = false;\n    text = \"✅ PULIH Lampu Jalan 01\\nPerintah dan output sudah sesuai lagi.\\nMode: \" + p.mode + \" | ADC: \" + p.adc + \" | Sampel #\" + p.seq;\n  } else if (p.alarm && st.alarm && remind && (now - st.lastAlarmSent) >= COOLDOWN) { // pengingat\n    st.lastAlarmSent = now; text = alarmText(p, \"pengingat\");\n  }\n} else if (t === T + \"/status\" && p && typeof p.online === \"boolean\") {\n  if (st.online !== null && st.online !== p.online && (now - st.lastConnSent) >= COOLDOWN) {\n    st.lastConnSent = now;\n    text = p.online ? \"🟢 ESP32 Lampu Jalan 01 kembali ONLINE\" : \"🔴 ESP32 Lampu Jalan 01 OFFLINE (Last Will)\";\n  }\n  st.online = p.online;\n}\ncontext.set(\"st\", st);\nif (!text) return null;\nreturn { text: text, kind: \"ALARM\" };",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 520,
+    "y": 740,
+    "wires": [
+      [
+        "f_tgreq"
+      ]
+    ]
+  },
+  {
+    "id": "i_tgtest",
+    "type": "inject",
+    "z": "tab_ssl",
+    "name": "TES Telegram (klik manual)",
+    "props": [
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "x": 190,
+    "y": 800,
+    "wires": [
+      [
+        "f_tgtest"
+      ]
+    ]
+  },
+  {
+    "id": "f_tgtest",
+    "type": "function",
+    "z": "tab_ssl",
+    "name": "Siapkan pesan tes",
+    "func": "return { text: \"✅ Tes Telegram dari Node-RED (Smart Street Lighting). Jika pesan ini muncul, konfigurasi benar.\", kind: \"TES\" };",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 430,
+    "y": 800,
+    "wires": [
+      [
+        "f_tgreq"
+      ]
+    ]
+  },
+  {
+    "id": "f_tgreq",
+    "type": "function",
+    "z": "tab_ssl",
+    "name": "Susun permintaan Bot API",
+    "func": "const token = env.get(\"TELEGRAM_BOT_TOKEN\");\nconst chat = env.get(\"TELEGRAM_CHAT_ID\");\nif (!token || !chat || String(token).indexOf(\"ISI_\") === 0 || String(chat).indexOf(\"ISI_\") === 0) {\n  return [null, { topic: \"local/log\", kind: \"TELEGRAM\", text: \"Belum dikonfigurasi: isi TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID (lihat README).\" }];\n}\nmsg.url = \"https://api.telegram.org/bot\" + token + \"/sendMessage\";\nmsg.method = \"POST\";\nmsg.headers = { \"content-type\": \"application/json\" };\nmsg.payload = { chat_id: chat, text: msg.text, disable_web_page_preview: true };\nmsg.requestTimeout = 8000;   // satu kali kirim, tanpa retry otomatis\nreturn [msg, null];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 790,
+    "y": 770,
+    "wires": [
+      [
+        "h_tg"
+      ],
+      [
+        "f_hub"
+      ]
+    ]
+  },
+  {
+    "id": "h_tg",
+    "type": "http request",
+    "z": "tab_ssl",
+    "name": "Kirim ke Telegram",
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 1030,
+    "y": 770,
+    "wires": [
+      [
+        "f_tgres"
+      ]
+    ]
+  },
+  {
+    "id": "ca_tg",
+    "type": "catch",
+    "z": "tab_ssl",
+    "name": "Galat kirim Telegram",
+    "scope": [
+      "h_tg"
+    ],
+    "uncaught": false,
+    "x": 1030,
+    "y": 830,
+    "wires": [
+      [
+        "f_tgres"
+      ]
+    ]
+  },
+  {
+    "id": "f_tgres",
+    "type": "function",
+    "z": "tab_ssl",
+    "name": "Hasil kirim (tanpa retry)",
+    "func": "const first = String(msg.text || \"\").split(\"\\n\")[0];\nif (msg.error) {\n  // Pesan galat Node-RED tidak memuat token; tetap hanya catat ringkasannya.\n  return { topic: \"local/log\", kind: \"TELEGRAM\", text: \"GAGAL kirim (\" + first + \"): \" + String(msg.error.message || \"galat jaringan\").slice(0, 80) };\n}\nif (msg.statusCode === 200) return { topic: \"local/log\", kind: \"TELEGRAM\", text: \"Terkirim: \" + first };\nreturn { topic: \"local/log\", kind: \"TELEGRAM\", text: \"GAGAL kirim (\" + first + \"): HTTP \" + msg.statusCode + \" (cek token/chat ID)\" };",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1270,
+    "y": 800,
+    "wires": [
+      [
+        "f_hub"
+      ]
+    ]
+  }
+]

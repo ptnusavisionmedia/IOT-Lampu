@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lampu Jalan — Panel Kontrol</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f2f0eb; --panel:#fbfaf7; --ink:#1c1b19; --ink2:#5d5a54; --line:#d9d5cc; --line2:#e8e5de;
+    --amber:#b86e00; --amber-bg:#fff1d6; --ok:#2f7a4f; --bad:#b3342b; --warn:#9a6a00;
+    --sel:#1c1b19; --sel-ink:#fbfaf7;
+    --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --bg:#141413; --panel:#1b1b19; --ink:#ecebe6; --ink2:#a09d94; --line:#34332f; --line2:#2a2927;
+      --amber:#f0b54a; --amber-bg:#2c2312; --ok:#58c184; --bad:#ef7a70; --warn:#e0b04a;
+      --sel:#ecebe6; --sel-ink:#141413;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 20px 48px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:28px 0 18px;border-bottom:1px solid var(--line)}
+  h1{font-size:20px;font-weight:600;margin:0;letter-spacing:-.01em}
+  .sub{color:var(--ink2);font-size:13px;margin-top:2px}
+  .conn{display:flex;align-items:center;gap:8px;font:500 13px var(--mono);white-space:nowrap}
+  .led{width:8px;height:8px;border-radius:50%;background:var(--bad)}
+  .led.ok{background:var(--ok)} .led.wait{background:var(--warn)}
+  main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;margin-top:24px}
+  @media (max-width:820px){main{grid-template-columns:1fr}}
+
+  /* scene */
+  .scene{position:relative;border:1px solid var(--line);background:var(--panel)}
+  .scene svg{display:block;width:100%;height:auto}
+  .night-l{opacity:0;transition:opacity .7s ease}
+  .scene.night .night-l{opacity:1}
+  .scene.night .day-only{opacity:0}
+  .day-only{transition:opacity .7s ease}
+  .beam{opacity:0;transition:opacity .35s ease}
+  .scene.lit .beam{opacity:1}
+  .bulb{fill:#7b7a75;transition:fill .35s ease}
+  .scene.lit .bulb{fill:#ffd45c}
+  .scene.idle svg{filter:grayscale(.85) opacity(.55)}
+  .scene-cap{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid var(--line);font:500 13px var(--mono)}
+  .lamp-state{display:flex;align-items:center;gap:8px}
+  .lamp-dot{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ink2)}
+  .scene.lit .lamp-dot{background:var(--amber);border-color:var(--amber)}
+  .tag{color:var(--ink2)}
+
+  /* panel */
+  h2{font:600 11px var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--ink2);margin:0 0 10px}
+  section{padding:0 0 22px}
+  section + section{padding-top:20px;border-top:1px solid var(--line)}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--ink);border-radius:3px;overflow:hidden}
+  .seg button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:11px 6px;font:500 14px var(--sans);display:flex;flex-direction:column;align-items:center;gap:6px}
+  .seg button + button{border-left:1px solid var(--ink)}
+  .seg button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .seg button[aria-pressed="true"]{background:var(--sel);color:var(--sel-ink)}
+  .seg button:focus-visible,.switch:focus-visible,.link:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+  .seg button:disabled,.switch:disabled{cursor:not-allowed;opacity:.4}
+  .hint{font-size:12.5px;color:var(--ink2);margin:8px 0 0}
+
+  .row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .row b{font-weight:500}
+  .switch{all:unset;box-sizing:border-box;cursor:pointer;width:46px;height:26px;border:1px solid var(--ink);border-radius:13px;position:relative;flex:none;transition:background .2s}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--ink);transition:transform .2s,background .2s}
+  .switch[aria-checked="true"]{background:var(--bad);border-color:var(--bad)}
+  .switch[aria-checked="true"]::after{transform:translateX(20px);background:#fff}
+
+  .status{min-height:22px;font:13px var(--mono);margin-top:12px;color:var(--ink2)}
+  .status.ok{color:var(--ok)} .status.err{color:var(--bad)}
+
+  dl{margin:0;display:grid;grid-template-columns:auto 1fr}
+  dt,dd{margin:0;padding:7px 0;border-bottom:1px solid var(--line2)}
+  dt{padding-right:20px}
+  dt{color:var(--ink2);font-size:13.5px}
+  dd{font:500 13.5px var(--mono);text-align:right}
+  dd.on{color:var(--amber)} dd.bad{color:var(--bad)}
+  .track{position:relative;height:10px;background:var(--line2);margin:14px 0 6px}
+  .fill{position:absolute;left:0;top:0;bottom:0;background:var(--ink);transition:width .3s}
+  .tick{position:absolute;top:-4px;bottom:-4px;width:1.5px;background:var(--amber)}
+  .scale{display:flex;justify-content:space-between;font:11.5px var(--mono);color:var(--ink2)}
+  .log{font:12.5px/1.6 var(--mono);color:var(--ink2);min-height:60px}
+  .log div{display:grid;grid-template-columns:62px 1fr;gap:10px;padding:2px 0}
+  .log .t{color:var(--ink2)} .log .e{color:var(--ink)}
+  .link{all:unset;cursor:pointer;color:var(--ink2);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+  .link:disabled{opacity:.4;cursor:not-allowed}
+  footer{margin-top:8px;font-size:12px;color:var(--ink2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Lampu Jalan Pintar</h1>
+      <div class="sub">Panel kontrol simulasi ESP32 · Wokwi</div>
+    </div>
+    <div class="conn"><span class="led" id="led"></span><span id="conn">menghubungkan</span></div>
+  </header>
+
+  <main>
+    <div>
+      <div class="scene idle" id="scene">
+        <svg viewBox="0 0 480 330" role="img" aria-label="Ilustrasi lampu jalan">
+          <defs>
+            <linearGradient id="beamg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffd45c" stop-opacity=".55"/>
+              <stop offset="1" stop-color="#ffd45c" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- siang -->
+          <rect width="480" height="330" fill="#d4e4ec"/>
+          <g class="day-only">
+            <circle cx="390" cy="72" r="26" fill="#f2b84b"/>
+            <path d="M60 96h74M96 80h58M300 58h60" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+          </g>
+          <!-- malam -->
+          <g class="night-l">
+            <rect width="480" height="330" fill="#0f1726"/>
+            <g fill="#e8ecf4">
+              <circle cx="60" cy="50" r="1.6"/><circle cx="130" cy="110" r="1.4"/><circle cx="210" cy="40" r="1.6"/>
+              <circle cx="300" cy="86" r="1.4"/><circle cx="440" cy="130" r="1.5"/><circle cx="90" cy="170" r="1.3"/><circle cx="350" cy="30" r="1.5"/>
+            </g>
+            <path d="M398 48a28 28 0 1 0 14 52a22 22 0 1 1-14-52z" fill="#e9e6da"/>
+          </g>
+          <!-- tanah -->
+          <rect y="258" width="480" height="72" fill="#8d9a8a"/>
+          <rect y="258" width="480" height="72" fill="#0b1019" class="night-l"/>
+          <rect y="292" width="480" height="38" fill="#6f7770"/>
+          <rect y="292" width="480" height="38" fill="#10161f" class="night-l"/>
+          <path d="M20 311h50M110 311h50M200 311h50M290 311h50M380 311h50" stroke="#e8e5da" stroke-width="3" opacity=".55"/>
+          <!-- cahaya -->
+          <polygon class="beam" points="292,112 324,112 396,290 220,290" fill="url(#beamg)"/>
+          <ellipse class="beam" cx="308" cy="291" rx="96" ry="8" fill="#ffd45c" opacity=".28"/>
+          <!-- tiang -->
+          <g fill="#2a2d33">
+            <rect x="232" y="94" width="9" height="198"/>
+            <rect x="222" y="284" width="29" height="10"/>
+            <rect x="232" y="92" width="80" height="7"/>
+            <rect x="284" y="92" width="48" height="12" rx="2"/>
+          </g>
+          <rect class="bulb" x="291" y="104" width="34" height="6" rx="2"/>
+        </svg>
+        <div class="scene-cap">
+          <span class="lamp-state"><span class="lamp-dot"></span><span id="lampTxt">Lampu —</span></span>
+          <span class="tag" id="timeTxt">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <section>
+        <h2>Kondisi cahaya</h2>
+        <div class="seg" role="group" aria-label="Kondisi cahaya">
+          <button id="bSiang" aria-pressed="false" disabled>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/></svg>
+            Siang
+          </button>
+          <button id="bMalam" aria-pressed="false" disabled>
+            <svg viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></svg>
+            Malam
+          </button>
+          <button id="bSensor" aria-pressed="false" disabled>
+            <svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="10" rx="2"/><path d="M8 7V4M16 7V4M8 20v-3M16 20v-3"/></svg>
+            Sensor Wokwi
+          </button>
+        </div>
+        <p class="hint">Siang atau Malam menimpa pembacaan LDR. “Sensor Wokwi” memakai slider Lux di Wokwi.</p>
+      </section>
+
+      <section>
+        <h2>Penimpaan manual</h2>
+        <div class="row">
+          <div><b>Matikan lampu</b><div class="hint" style="margin:0">Lampu mati walau malam. Matikan sakelar untuk kembali otomatis.</div></div>
+          <button class="switch" id="bOff" role="switch" aria-checked="false" aria-label="Matikan lampu manual" disabled></button>
+        </div>
+        <div class="status" id="status" role="status" aria-live="polite"></div>
+      </section>
+
+      <section>
+        <h2>Data dari ESP32</h2>
+        <dl>
+          <dt>Nilai sensor (ADC)</dt><dd id="adc">—</dd>
+        </dl>
+        <div class="track"><div class="fill" id="fill" style="width:0"></div><div class="tick" id="tOff"></div><div class="tick" id="tOn"></div></div>
+        <div class="scale"><span>0 terang</span><span>ambang OFF / ON</span><span>4095 gelap</span></div>
+        <dl style="margin-top:10px">
+          <dt>Mode</dt><dd id="mode">—</dd>
+          <dt>Perintah lampu</dt><dd id="cmd">—</dd>
+          <dt>Output LED</dt><dd id="out">—</dd>
+          <dt>Alarm</dt><dd id="alarm">—</dd>
+          <dt>Ambang</dt><dd id="thr">—</dd>
+          <dt>Data terakhir</dt><dd id="age">—</dd>
+        </dl>
+      </section>
+
+      <section>
+        <h2>Peristiwa</h2>
+        <div class="log" id="log"><span class="tag">Belum ada peristiwa.</span></div>
+      </section>
+    </div>
+  </main>
+  <footer>Broker publik HiveMQ (wss, port 8884) · topik <span style="font-family:var(--mono)" id="pfx"></span> · hanya untuk demo</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+const P = "sekolah/siraj/streetlight/01";
+const $ = id => document.getElementById(id);
+$("pfx").textContent = P;
+
+let S = null, last = 0, night = false, waiter = null, stTimer = null, events = [];
+const STALE = 6000;
+
+const c = mqtt.connect("wss://broker.hivemq.com:8884/mqtt", {
+  clientId: "web-panel-" + Math.random().toString(16).slice(2, 8), reconnectPeriod: 2000, connectTimeout: 8000
+});
+c.on("connect", () => { c.subscribe(P + "/telemetry"); c.subscribe(P + "/event"); render(); });
+c.on("close", render);
+c.on("message", (t, b, pkt) => {
+  let j; try { j = JSON.parse(b.toString()); } catch { return; }
+  if (t.endsWith("/telemetry") && j && typeof j.adc === "number") {
+    S = j; last = Date.now();
+    if (j.adc >= j.threshold_on) night = true; else if (j.adc <= j.threshold_off) night = false;
+    if (waiter && waiter.check(j)) { clearTimeout(waiter.timer); waiter = null; status("Dikonfirmasi ESP32", "ok"); }
+    render();
+  } else if (t.endsWith("/event") && !pkt.retain && j && j.type) {
+    events.unshift({ t: new Date().toTimeString().slice(0, 8), type: j.type, detail: j.detail || "" });
+    events = events.slice(0, 6); renderLog();
+  }
+});
+
+function status(text, kind) {
+  const s = $("status"); s.textContent = text; s.className = "status" + (kind ? " " + kind : "");
+  clearTimeout(stTimer); if (kind) stTimer = setTimeout(() => { s.textContent = ""; s.className = "status"; }, 4000);
+}
+const live = () => S && Date.now() - last < STALE;
+
+function command(sends, check, label) {
+  if (!c.connected) return status("Belum tersambung ke broker", "err");
+  if (!live()) return status("Wokwi belum aktif. Jalankan simulasi.", "err");
+  if (waiter) clearTimeout(waiter.timer);
+  sends.forEach(([sub, body]) => c.publish(P + sub, JSON.stringify(body)));
+  status(label + "…");
+  waiter = { check, timer: setTimeout(() => { waiter = null; status("Tidak ada balasan dari ESP32. Pastikan tab Wokwi terbuka di depan.", "err"); }, 6000) };
+}
+const setLight = l => command(
+  [["/cmd/mode", { mode: "AUTO" }], ["/cmd/light", { light: l }]],
+  t => t.mode === "AUTO" && t.sim === l,
+  l === "SENSOR" ? "Kembali ke sensor Wokwi" : "Mengatur " + l.toLowerCase());
+$("bSiang").onclick = () => setLight("SIANG");
+$("bMalam").onclick = () => setLight("MALAM");
+$("bSensor").onclick = () => setLight("SENSOR");
+$("bOff").onclick = () => {
+  const off = !(S && S.mode === "MANUAL_OFF");
+  command([["/cmd/mode", { mode: off ? "MANUAL_OFF" : "AUTO" }]],
+    t => off ? (t.mode === "MANUAL_OFF" && !t.lamp_output) : t.mode === "AUTO",
+    off ? "Mematikan lampu" : "Kembali ke otomatis");
+};
+
+function render() {
+  const ok = live(), sc = $("scene");
+  $("led").className = "led" + (!c.connected ? "" : ok ? " ok" : " wait");
+  $("conn").textContent = !c.connected ? "broker terputus" : ok ? "wokwi tersambung" : "menunggu wokwi";
+  ["bSiang", "bMalam", "bSensor", "bOff"].forEach(id => $(id).disabled = !ok);
+  sc.classList.toggle("idle", !ok);
+  if (!ok || !S) {
+    sc.classList.remove("lit"); $("lampTxt").textContent = "Lampu —"; $("timeTxt").textContent = "—";
+    ["adc","mode","cmd","out","alarm","thr"].forEach(i => { $(i).textContent = "—"; $(i).className = ""; });
+    $("age").textContent = last ? Math.round((Date.now() - last) / 1000) + " dtk lalu" : "—";
+    $("fill").style.width = "0";
+    ["bSiang","bMalam","bSensor"].forEach(i => $(i).setAttribute("aria-pressed", "false"));
+    $("bOff").setAttribute("aria-checked", "false");
+    return;
+  }
+  const lit = !!S.lamp_output, off = S.mode === "MANUAL_OFF";
+  sc.classList.toggle("night", night); sc.classList.toggle("lit", lit);
+  $("lampTxt").textContent = lit ? "Lampu menyala" : off ? "Lampu mati (manual)" : "Lampu mati";
+  $("timeTxt").textContent = night ? "Malam" : "Siang";
+  $("adc").textContent = S.adc;
+  $("mode").textContent = { AUTO: "Otomatis", MANUAL_ON: "Manual ON", MANUAL_OFF: "Manual OFF" }[S.mode] || S.mode;
+  $("cmd").textContent = S.lamp_command ? "ON" : "OFF"; $("cmd").className = S.lamp_command ? "on" : "";
+  $("out").textContent = S.lamp_output ? "ON" : "OFF"; $("out").className = S.lamp_output ? "on" : "";
+  $("alarm").textContent = S.alarm ? "ALARM" : "normal"; $("alarm").className = S.alarm ? "bad" : "";
+  $("thr").textContent = "ON ≥ " + S.threshold_on + " · OFF ≤ " + S.threshold_off;
+  $("age").textContent = Math.round((Date.now() - last) / 1000) + " dtk lalu";
+  const pc = v => Math.max(0, Math.min(100, v / 4095 * 100)) + "%";
+  $("fill").style.width = pc(S.adc); $("tOff").style.left = pc(S.threshold_off); $("tOn").style.left = pc(S.threshold_on);
+  $("bSiang").setAttribute("aria-pressed", String(S.sim === "SIANG"));
+  $("bMalam").setAttribute("aria-pressed", String(S.sim === "MALAM"));
+  $("bSensor").setAttribute("aria-pressed", String(S.sim === "SENSOR"));
+  $("bOff").setAttribute("aria-checked", String(off));
+}
+function renderLog() {
+  const el = $("log");
+  el.textContent = "";
+  if (!events.length) { el.innerHTML = '<span class="tag">Belum ada peristiwa.</span>'; return; }
+  events.forEach(e => {
+    const d = document.createElement("div"), a = document.createElement("span"), b = document.createElement("span");
+    a.className = "t"; a.textContent = e.t; b.className = "e"; b.textContent = e.type + (e.detail ? " — " + e.detail : "");
+    d.append(a, b); el.append(d);
+  });
+}
+setInterval(render, 1000);
+render();
+</script>
+</body>
+</html>

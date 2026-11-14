@@ -1,0 +1,1335 @@
+[
+  {
+    "id": "s2_tab",
+    "type": "tab",
+    "label": "Lampu Jalan (versi sederhana)",
+    "disabled": false,
+    "info": "Versi sederhana. Impor SALAH SATU saja: flow ini ATAU node-red-flow.json (jangan keduanya). Telegram butuh paket node-red-contrib-telegrambot."
+  },
+  {
+    "id": "s2_broker",
+    "type": "mqtt-broker",
+    "name": "Broker publik HiveMQ",
+    "broker": "broker.hivemq.com",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "30",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "s2_tgbot",
+    "type": "telegram bot",
+    "botname": "LampuJalanBot",
+    "usernames": "",
+    "chatids": "",
+    "baseapiurl": "",
+    "testenvironment": false,
+    "updatemode": "polling",
+    "addressfamily": "",
+    "pollinterval": "300",
+    "usesocks": false,
+    "sockshost": "",
+    "socksprotocol": "socks5",
+    "socksport": "6667",
+    "socksusername": "anonymous",
+    "sockspassword": "",
+    "bothost": "",
+    "botpath": "",
+    "localbotport": "8443",
+    "publicbotport": "8443",
+    "privatekey": "",
+    "certificate": "",
+    "useselfsignedcertificate": false,
+    "sslterminated": false,
+    "verboselogging": false
+  },
+  {
+    "id": "s2_ui",
+    "type": "ui-base",
+    "name": "Lampu Jalan Sederhana",
+    "path": "/lampu-sederhana",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default",
+    "showReconnectNotification": true,
+    "notificationDisplayTime": 1,
+    "showDisconnectNotification": true,
+    "allowInstall": true
+  },
+  {
+    "id": "s2_theme",
+    "type": "ui-theme",
+    "name": "Tema",
+    "colors": {
+      "surface": "#ffffff",
+      "primary": "#1f3a93",
+      "bgPage": "#eef1f6",
+      "groupBg": "#ffffff",
+      "groupOutline": "#cccccc"
+    },
+    "sizes": {
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "6px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "s2_page",
+    "type": "ui-page",
+    "name": "Lampu Jalan",
+    "ui": "s2_ui",
+    "path": "/utama",
+    "icon": "lightbulb",
+    "layout": "grid",
+    "theme": "s2_theme",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": "0",
+        "cols": "6"
+      },
+      {
+        "name": "Tablet",
+        "px": "576",
+        "cols": "6"
+      },
+      {
+        "name": "Small Desktop",
+        "px": "768",
+        "cols": "12"
+      },
+      {
+        "name": "Desktop",
+        "px": "1024",
+        "cols": "12"
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  },
+  {
+    "id": "s2_g_sensor",
+    "type": "ui-group",
+    "name": "Sensor LDR",
+    "page": "s2_page",
+    "width": "6",
+    "height": "1",
+    "order": 1,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "s2_g_status",
+    "type": "ui-group",
+    "name": "Status Lampu",
+    "page": "s2_page",
+    "width": "6",
+    "height": "1",
+    "order": 2,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "s2_g_chart",
+    "type": "ui-group",
+    "name": "Grafik",
+    "page": "s2_page",
+    "width": "12",
+    "height": "1",
+    "order": 3,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "s2_g_ctrl",
+    "type": "ui-group",
+    "name": "Kontrol",
+    "page": "s2_page",
+    "width": "6",
+    "height": "1",
+    "order": 4,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "s2_g_info",
+    "type": "ui-group",
+    "name": "Informasi",
+    "page": "s2_page",
+    "width": "6",
+    "height": "1",
+    "order": 5,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "s2_gauge",
+    "type": "ui-gauge",
+    "z": "s2_tab",
+    "name": "ADC",
+    "group": "s2_g_sensor",
+    "order": 1,
+    "width": "6",
+    "height": "4",
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Nilai ADC LDR (bukan lux)",
+    "units": "ADC",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#f5c542"
+      },
+      {
+        "from": "1800",
+        "color": "#9aa0a6"
+      },
+      {
+        "from": "2500",
+        "color": "#1f3a93"
+      }
+    ],
+    "min": 0,
+    "max": 4095,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 640,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "s2_chart",
+    "type": "ui-chart",
+    "z": "s2_tab",
+    "group": "s2_g_chart",
+    "name": "Tren ADC",
+    "label": "Tren ADC (5 menit)",
+    "order": 1,
+    "chartType": "line",
+    "category": "topic",
+    "categoryType": "msg",
+    "xAxisLabel": "",
+    "xAxisProperty": "",
+    "xAxisPropertyType": "timestamp",
+    "xAxisType": "time",
+    "xAxisFormat": "",
+    "xAxisFormatType": "auto",
+    "yAxisLabel": "ADC",
+    "yAxisProperty": "payload",
+    "yAxisPropertyType": "msg",
+    "ymin": "0",
+    "ymax": "4095",
+    "action": "append",
+    "stackSeries": false,
+    "pointShape": "circle",
+    "pointRadius": 2,
+    "showLegend": false,
+    "removeOlder": "5",
+    "removeOlderUnit": "60",
+    "removeOlderPoints": "300",
+    "colors": [
+      "#1f3a93"
+    ],
+    "textColor": [
+      "#666666"
+    ],
+    "textColorDefault": true,
+    "gridColor": [
+      "#e5e5e5"
+    ],
+    "gridColorDefault": true,
+    "width": "12",
+    "height": "5",
+    "className": "",
+    "interpolation": "linear",
+    "x": 640,
+    "y": 90,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "s2_t_mode",
+    "type": "ui-text",
+    "z": "s2_tab",
+    "group": "s2_g_status",
+    "name": "Mode aktif",
+    "label": "Mode aktif",
+    "order": 1,
+    "width": "6",
+    "height": "1",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "wrapText": true,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "x": 640,
+    "y": 150,
+    "wires": []
+  },
+  {
+    "id": "s2_t_cmd",
+    "type": "ui-text",
+    "z": "s2_tab",
+    "group": "s2_g_status",
+    "name": "Perintah lampu",
+    "label": "Perintah lampu",
+    "order": 2,
+    "width": "6",
+    "height": "1",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "wrapText": true,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "x": 640,
+    "y": 200,
+    "wires": []
+  },
+  {
+    "id": "s2_t_out",
+    "type": "ui-text",
+    "z": "s2_tab",
+    "group": "s2_g_status",
+    "name": "Output LED (simulasi)",
+    "label": "Output LED (simulasi)",
+    "order": 3,
+    "width": "6",
+    "height": "1",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "wrapText": true,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "x": 640,
+    "y": 250,
+    "wires": []
+  },
+  {
+    "id": "s2_t_alarm",
+    "type": "ui-text",
+    "z": "s2_tab",
+    "group": "s2_g_status",
+    "name": "Status alarm",
+    "label": "Status alarm",
+    "order": 4,
+    "width": "6",
+    "height": "1",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "wrapText": true,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "x": 640,
+    "y": 300,
+    "wires": []
+  },
+  {
+    "id": "s2_t_thr",
+    "type": "ui-text",
+    "z": "s2_tab",
+    "group": "s2_g_info",
+    "name": "Ambang aktif di ESP32",
+    "label": "Ambang aktif di ESP32",
+    "order": 1,
+    "width": "6",
+    "height": "1",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "wrapText": true,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "x": 640,
+    "y": 350,
+    "wires": []
+  },
+  {
+    "id": "s2_t_online",
+    "type": "ui-text",
+    "z": "s2_tab",
+    "group": "s2_g_info",
+    "name": "Perangkat",
+    "label": "Perangkat",
+    "order": 2,
+    "width": "6",
+    "height": "1",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "wrapText": true,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "x": 640,
+    "y": 600,
+    "wires": []
+  },
+  {
+    "id": "s2_t_age",
+    "type": "ui-text",
+    "z": "s2_tab",
+    "group": "s2_g_info",
+    "name": "Data terakhir",
+    "label": "Data terakhir",
+    "order": 3,
+    "width": "6",
+    "height": "1",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "wrapText": true,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "x": 640,
+    "y": 510,
+    "wires": []
+  },
+  {
+    "id": "s2_t_seq",
+    "type": "ui-text",
+    "z": "s2_tab",
+    "group": "s2_g_info",
+    "name": "Sampel",
+    "label": "Sampel",
+    "order": 4,
+    "width": "6",
+    "height": "1",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "wrapText": true,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "x": 640,
+    "y": 400,
+    "wires": []
+  },
+  {
+    "id": "s2_t_log",
+    "type": "ui-text",
+    "z": "s2_tab",
+    "group": "s2_g_info",
+    "name": "Log terakhir",
+    "label": "Log terakhir",
+    "order": 5,
+    "width": "6",
+    "height": "1",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#717171",
+    "wrapText": true,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "x": 640,
+    "y": 720,
+    "wires": []
+  },
+  {
+    "id": "s2_in_tel",
+    "type": "mqtt in",
+    "z": "s2_tab",
+    "name": "telemetry",
+    "topic": "sekolah/siraj/streetlight/01/telemetry",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "s2_broker",
+    "nl": false,
+    "rap": false,
+    "rh": 0,
+    "inputs": 0,
+    "x": 110,
+    "y": 260,
+    "wires": [
+      [
+        "s2_adc",
+        "s2_adc_chart",
+        "s2_c_mode",
+        "s2_c_cmd",
+        "s2_c_out",
+        "s2_c_alarm",
+        "s2_c_thr",
+        "s2_c_seq",
+        "s2_stale_set"
+      ]
+    ]
+  },
+  {
+    "id": "s2_in_stat",
+    "type": "mqtt in",
+    "z": "s2_tab",
+    "name": "status",
+    "topic": "sekolah/siraj/streetlight/01/status",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "s2_broker",
+    "nl": false,
+    "rap": false,
+    "rh": 0,
+    "inputs": 0,
+    "x": 110,
+    "y": 600,
+    "wires": [
+      [
+        "s2_f_status"
+      ]
+    ]
+  },
+  {
+    "id": "s2_in_cfg",
+    "type": "mqtt in",
+    "z": "s2_tab",
+    "name": "config",
+    "topic": "sekolah/siraj/streetlight/01/config",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "s2_broker",
+    "nl": false,
+    "rap": false,
+    "rh": 0,
+    "inputs": 0,
+    "x": 110,
+    "y": 660,
+    "wires": [
+      [
+        "s2_f_cfg"
+      ]
+    ]
+  },
+  {
+    "id": "s2_in_evt",
+    "type": "mqtt in",
+    "z": "s2_tab",
+    "name": "event",
+    "topic": "sekolah/siraj/streetlight/01/event",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "s2_broker",
+    "nl": false,
+    "rap": false,
+    "rh": 0,
+    "inputs": 0,
+    "x": 110,
+    "y": 720,
+    "wires": [
+      [
+        "s2_f_evt"
+      ]
+    ]
+  },
+  {
+    "id": "s2_adc",
+    "type": "change",
+    "z": "s2_tab",
+    "name": "adc -> gauge",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.adc",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 360,
+    "y": 40,
+    "wires": [
+      [
+        "s2_gauge"
+      ]
+    ]
+  },
+  {
+    "id": "s2_f_cfg",
+    "type": "function",
+    "z": "s2_tab",
+    "name": "format config",
+    "func": "const p = msg.payload;\nif (!p || typeof p.threshold_on !== \"number\") return null;\nreturn { payload: \"ON ≥ \" + p.threshold_on + \"  |  OFF ≤ \" + p.threshold_off };",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 360,
+    "y": 660,
+    "wires": [
+      [
+        "s2_t_thr"
+      ]
+    ]
+  },
+  {
+    "id": "s2_f_status",
+    "type": "function",
+    "z": "s2_tab",
+    "name": "format status",
+    "func": "const p = msg.payload;\nif (!p || typeof p.online !== \"boolean\") return null;\nreturn { payload: p.online ? \"ONLINE\" : \"OFFLINE (Last Will)\" };",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 360,
+    "y": 600,
+    "wires": [
+      [
+        "s2_t_online"
+      ]
+    ]
+  },
+  {
+    "id": "s2_f_evt",
+    "type": "function",
+    "z": "s2_tab",
+    "name": "format log",
+    "func": "const p = msg.payload;\nif (!p || typeof p !== \"object\") return null;\nconst t = new Date().toLocaleTimeString(\"en-GB\", { hour12: false });\nreturn { payload: t + \" [\" + (p.type || \"EVENT\") + \"] \" + (p.detail || \"\") };",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 360,
+    "y": 720,
+    "wires": [
+      [
+        "s2_t_log"
+      ]
+    ]
+  },
+  {
+    "id": "s2_stale_set",
+    "type": "function",
+    "z": "s2_tab",
+    "name": "catat waktu telemetry",
+    "func": "if (msg.retain) return null;\nflow.set(\"last_ms\", Date.now());\nreturn null;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 360,
+    "y": 450,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "s2_tick",
+    "type": "inject",
+    "z": "s2_tab",
+    "name": "tiap 1 dtk",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "1",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "1",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 110,
+    "y": 510,
+    "wires": [
+      [
+        "s2_stale"
+      ]
+    ]
+  },
+  {
+    "id": "s2_stale",
+    "type": "function",
+    "z": "s2_tab",
+    "name": "cek kedaluwarsa",
+    "func": "const last = flow.get(\"last_ms\");\nif (!last) return { payload: \"belum ada data\" };\nconst s = Math.round((Date.now() - last) / 1000);\nreturn { payload: s > 6 ? \"KEDALUWARSA (\" + s + \" dtk tanpa data)\" : \"segar (\" + s + \" dtk lalu)\" };",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 360,
+    "y": 510,
+    "wires": [
+      [
+        "s2_t_age"
+      ]
+    ]
+  },
+  {
+    "id": "s2_b_auto",
+    "type": "ui-button",
+    "z": "s2_tab",
+    "group": "s2_g_ctrl",
+    "name": "AUTO",
+    "label": "AUTO",
+    "order": 1,
+    "width": "2",
+    "height": "1",
+    "emulateClick": false,
+    "tooltip": "",
+    "color": "#ffffff",
+    "bgcolor": "#1f3a93",
+    "className": "",
+    "icon": "",
+    "iconPosition": "left",
+    "payload": "{\"mode\":\"AUTO\"}",
+    "payloadType": "json",
+    "topic": "topic",
+    "topicType": "msg",
+    "buttonColor": "#1f3a93",
+    "textColor": "#ffffff",
+    "iconColor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "pointerdownPayload": "",
+    "pointerdownPayloadType": "str",
+    "enablePointerup": false,
+    "pointerupPayload": "",
+    "pointerupPayloadType": "str",
+    "x": 110,
+    "y": 820,
+    "wires": [
+      [
+        "s2_out_mode"
+      ]
+    ]
+  },
+  {
+    "id": "s2_b_on",
+    "type": "ui-button",
+    "z": "s2_tab",
+    "group": "s2_g_ctrl",
+    "name": "MANUAL ON",
+    "label": "MANUAL ON",
+    "order": 2,
+    "width": "2",
+    "height": "1",
+    "emulateClick": false,
+    "tooltip": "",
+    "color": "#ffffff",
+    "bgcolor": "#2e7d32",
+    "className": "",
+    "icon": "",
+    "iconPosition": "left",
+    "payload": "{\"mode\":\"MANUAL_ON\"}",
+    "payloadType": "json",
+    "topic": "topic",
+    "topicType": "msg",
+    "buttonColor": "#2e7d32",
+    "textColor": "#ffffff",
+    "iconColor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "pointerdownPayload": "",
+    "pointerdownPayloadType": "str",
+    "enablePointerup": false,
+    "pointerupPayload": "",
+    "pointerupPayloadType": "str",
+    "x": 110,
+    "y": 870,
+    "wires": [
+      [
+        "s2_out_mode"
+      ]
+    ]
+  },
+  {
+    "id": "s2_b_off",
+    "type": "ui-button",
+    "z": "s2_tab",
+    "group": "s2_g_ctrl",
+    "name": "MANUAL OFF",
+    "label": "MANUAL OFF",
+    "order": 3,
+    "width": "2",
+    "height": "1",
+    "emulateClick": false,
+    "tooltip": "",
+    "color": "#ffffff",
+    "bgcolor": "#616161",
+    "className": "",
+    "icon": "",
+    "iconPosition": "left",
+    "payload": "{\"mode\":\"MANUAL_OFF\"}",
+    "payloadType": "json",
+    "topic": "topic",
+    "topicType": "msg",
+    "buttonColor": "#616161",
+    "textColor": "#ffffff",
+    "iconColor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "pointerdownPayload": "",
+    "pointerdownPayloadType": "str",
+    "enablePointerup": false,
+    "pointerupPayload": "",
+    "pointerupPayloadType": "str",
+    "x": 110,
+    "y": 920,
+    "wires": [
+      [
+        "s2_out_mode"
+      ]
+    ]
+  },
+  {
+    "id": "s2_out_mode",
+    "type": "mqtt out",
+    "z": "s2_tab",
+    "name": "command (mode)",
+    "topic": "sekolah/siraj/streetlight/01/cmd/mode",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "s2_broker",
+    "x": 400,
+    "y": 870,
+    "wires": []
+  },
+  {
+    "id": "s2_form",
+    "type": "ui-form",
+    "z": "s2_tab",
+    "group": "s2_g_ctrl",
+    "name": "Ambang",
+    "label": "Ambang ADC (0-4095, OFF < ON, selisih min. 100)",
+    "order": 4,
+    "width": "6",
+    "height": "5",
+    "options": [
+      {
+        "label": "Ambang ON (ADC >=)",
+        "key": "threshold_on",
+        "type": "number",
+        "required": true,
+        "rows": null
+      },
+      {
+        "label": "Ambang OFF (ADC <=)",
+        "key": "threshold_off",
+        "type": "number",
+        "required": true,
+        "rows": null
+      }
+    ],
+    "formValue": {
+      "threshold_on": 2500,
+      "threshold_off": 1800
+    },
+    "payload": "",
+    "submit": "Terapkan",
+    "cancel": "Reset",
+    "resetOnSubmit": false,
+    "topic": "topic",
+    "topicType": "msg",
+    "splitLayout": false,
+    "className": "",
+    "passthru": false,
+    "dropdownOptions": [],
+    "x": 110,
+    "y": 1000,
+    "wires": [
+      [
+        "s2_valthr"
+      ]
+    ]
+  },
+  {
+    "id": "s2_valthr",
+    "type": "function",
+    "z": "s2_tab",
+    "name": "validasi ambang",
+    "func": "const p = msg.payload || {};\nconst on = Number(p.threshold_on), off = Number(p.threshold_off);\nlet err = null;\nif (!Number.isInteger(on) || !Number.isInteger(off)) err = \"Ambang harus bilangan bulat\";\nelse if (on < 0 || on > 4095 || off < 0 || off > 4095) err = \"Ambang harus di rentang 0-4095\";\nelse if (off >= on) err = \"Ambang OFF harus lebih kecil dari ambang ON\";\nelse if (on - off < 100) err = \"Selisih ambang minimal 100\";\nif (err) return [null, { payload: \"Ditolak: \" + err }];\nreturn [{ payload: { threshold_on: on, threshold_off: off } }, { payload: \"Dikirim ke ESP32; cek 'Ambang aktif' untuk konfirmasi\" }];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 360,
+    "y": 1000,
+    "wires": [
+      [
+        "s2_out_thr"
+      ],
+      [
+        "s2_notif"
+      ]
+    ]
+  },
+  {
+    "id": "s2_out_thr",
+    "type": "mqtt out",
+    "z": "s2_tab",
+    "name": "command (ambang)",
+    "topic": "sekolah/siraj/streetlight/01/cmd/threshold",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "s2_broker",
+    "x": 640,
+    "y": 980,
+    "wires": []
+  },
+  {
+    "id": "s2_notif",
+    "type": "ui-notification",
+    "z": "s2_tab",
+    "ui": "s2_ui",
+    "position": "top right",
+    "colorDefault": true,
+    "color": "#000000",
+    "displayTime": "4",
+    "showCountdown": true,
+    "outputs": 0,
+    "allowDismiss": true,
+    "dismissText": "Tutup",
+    "allowConfirm": false,
+    "confirmText": "Confirm",
+    "raw": false,
+    "className": "",
+    "name": "Notifikasi",
+    "x": 640,
+    "y": 1030,
+    "wires": []
+  },
+  {
+    "id": "s2_c_tg",
+    "type": "comment",
+    "z": "s2_tab",
+    "name": "Telegram: isi token di node 'LampuJalanBot' (klik 2x Telegram sender > pensil). Chat ID lewat variabel lingkungan TELEGRAM_CHAT_ID.",
+    "info": "",
+    "x": 380,
+    "y": 1060,
+    "wires": []
+  },
+  {
+    "id": "s2_alarm",
+    "type": "function",
+    "z": "s2_tab",
+    "name": "deteksi alarm (alert)",
+    "func": "const T = \"sekolah/siraj/streetlight/01\";\nconst COOLDOWN = 60000;\nconst now = Date.now();\nconst p = msg.payload, t = msg.topic || \"\";\nlet st = context.get(\"st\") || { alarm: null, lastAlarmSent: 0, online: null, lastConnSent: 0 };\nconst remind = String(env.get(\"TELEGRAM_REMINDER\") || \"false\").toLowerCase() === \"true\";\nif (msg.retain) {                       // data lama dari broker hanya jadi acuan\n  if (t === T + \"/status\" && p && typeof p.online === \"boolean\") st.online = p.online;\n  context.set(\"st\", st); return null;\n}\nconst alarmText = (d, note) => \"🚨 ALARM Lampu Jalan 01\" + (note ? \" (\" + note + \")\" : \"\") +\n  \"\\nPerintah: \" + (d.lamp_command ? \"ON\" : \"OFF\") + \" | Output simulasi: \" + (d.lamp_output ? \"ON\" : \"OFF\") +\n  \"\\nGangguan simulasi: \" + (d.fault_simulated ? \"AKTIF\" : \"tidak\") +\n  \"\\nMode: \" + d.mode + \" | ADC: \" + d.adc + \" | Sampel #\" + d.seq;\nlet text = null;\nif (t === T + \"/telemetry\" && p && typeof p.alarm === \"boolean\") {\n  if (st.alarm === null) { st.alarm = p.alarm; if (p.alarm) { text = alarmText(p, \"terdeteksi saat layanan dimulai\"); st.lastAlarmSent = now; } }\n  else if (p.alarm && !st.alarm) { st.alarm = true; st.lastAlarmSent = now; text = alarmText(p, \"\"); }\n  else if (!p.alarm && st.alarm) { st.alarm = false; text = \"✅ PULIH Lampu Jalan 01\\nPerintah dan output sudah sesuai lagi.\\nMode: \" + p.mode + \" | ADC: \" + p.adc + \" | Sampel #\" + p.seq; }\n  else if (p.alarm && st.alarm && remind && (now - st.lastAlarmSent) >= COOLDOWN) { st.lastAlarmSent = now; text = alarmText(p, \"pengingat\"); }\n} else if (t === T + \"/status\" && p && typeof p.online === \"boolean\") {\n  if (st.online !== null && st.online !== p.online && (now - st.lastConnSent) >= COOLDOWN) {\n    st.lastConnSent = now;\n    text = p.online ? \"🟢 ESP32 Lampu Jalan 01 kembali ONLINE\" : \"🔴 ESP32 Lampu Jalan 01 OFFLINE (Last Will)\";\n  }\n  st.online = p.online;\n}\ncontext.set(\"st\", st);\nreturn text ? { text: text } : null;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 400,
+    "y": 1120,
+    "wires": [
+      [
+        "s2_fmt_tg"
+      ]
+    ]
+  },
+  {
+    "id": "s2_test",
+    "type": "inject",
+    "z": "s2_tab",
+    "name": "TES Telegram (klik)",
+    "props": [
+      {
+        "p": "text",
+        "v": "✅ Tes Telegram dari Node-RED (Lampu Jalan). Jika pesan ini muncul, konfigurasi benar.",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "x": 130,
+    "y": 1210,
+    "wires": [
+      [
+        "s2_fmt_tg"
+      ]
+    ]
+  },
+  {
+    "id": "s2_fmt_tg",
+    "type": "function",
+    "z": "s2_tab",
+    "name": "format Telegram",
+    "func": "const chat = env.get(\"TELEGRAM_CHAT_ID\");\nif (!chat || String(chat).indexOf(\"ISI_\") === 0) { node.warn(\"TELEGRAM_CHAT_ID belum diisi\"); return null; }\nreturn { payload: { chatId: isNaN(Number(chat)) ? chat : Number(chat), type: \"message\", content: msg.text } };",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 640,
+    "y": 1150,
+    "wires": [
+      [
+        "s2_tgsend"
+      ]
+    ]
+  },
+  {
+    "id": "s2_tgsend",
+    "type": "telegram sender",
+    "z": "s2_tab",
+    "name": "Telegram sender",
+    "bot": "s2_tgbot",
+    "haserroroutput": false,
+    "outputs": 1,
+    "x": 880,
+    "y": 1150,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "s2_c_mode",
+    "type": "change",
+    "z": "s2_tab",
+    "name": "mode",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "$replace(payload.mode, \"_\", \" \")",
+        "tot": "jsonata"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 360,
+    "y": 150,
+    "wires": [
+      [
+        "s2_t_mode"
+      ]
+    ]
+  },
+  {
+    "id": "s2_c_cmd",
+    "type": "change",
+    "z": "s2_tab",
+    "name": "perintah lampu",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.lamp_command ? \"ON\" : \"OFF\"",
+        "tot": "jsonata"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 360,
+    "y": 200,
+    "wires": [
+      [
+        "s2_t_cmd"
+      ]
+    ]
+  },
+  {
+    "id": "s2_c_out",
+    "type": "change",
+    "z": "s2_tab",
+    "name": "output LED",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.lamp_output ? \"ON\" : \"OFF\"",
+        "tot": "jsonata"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 360,
+    "y": 250,
+    "wires": [
+      [
+        "s2_t_out"
+      ]
+    ]
+  },
+  {
+    "id": "s2_c_alarm",
+    "type": "change",
+    "z": "s2_tab",
+    "name": "status alarm",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.alarm ? \"ALARM (perintah ON tetapi output OFF)\" : (payload.fault_simulated ? \"normal (gangguan aktif, tidak ada perintah ON)\" : \"normal\")",
+        "tot": "jsonata"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 360,
+    "y": 300,
+    "wires": [
+      [
+        "s2_t_alarm"
+      ]
+    ]
+  },
+  {
+    "id": "s2_c_thr",
+    "type": "change",
+    "z": "s2_tab",
+    "name": "ambang",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "\"ON ≥ \" & payload.threshold_on & \"  |  OFF ≤ \" & payload.threshold_off",
+        "tot": "jsonata"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 360,
+    "y": 350,
+    "wires": [
+      [
+        "s2_t_thr"
+      ]
+    ]
+  },
+  {
+    "id": "s2_c_seq",
+    "type": "change",
+    "z": "s2_tab",
+    "name": "sampel",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "\"#\" & payload.seq & \"  (ADC \" & payload.adc & \")\"",
+        "tot": "jsonata"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 360,
+    "y": 400,
+    "wires": [
+      [
+        "s2_t_seq"
+      ]
+    ]
+  },
+  {
+    "id": "s2_adc_chart",
+    "type": "change",
+    "z": "s2_tab",
+    "name": "adc -> chart",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.adc",
+        "tot": "msg"
+      },
+      {
+        "t": "set",
+        "p": "topic",
+        "pt": "msg",
+        "to": "ADC",
+        "tot": "str"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 360,
+    "y": 90,
+    "wires": [
+      [
+        "s2_chart"
+      ]
+    ]
+  },
+  {
+    "id": "s2_in_tel2",
+    "type": "mqtt in",
+    "z": "s2_tab",
+    "name": "telemetry (alert)",
+    "topic": "sekolah/siraj/streetlight/01/telemetry",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "s2_broker",
+    "nl": false,
+    "rap": false,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 1090,
+    "wires": [
+      [
+        "s2_alarm"
+      ]
+    ]
+  },
+  {
+    "id": "s2_in_stat2",
+    "type": "mqtt in",
+    "z": "s2_tab",
+    "name": "status (alert)",
+    "topic": "sekolah/siraj/streetlight/01/status",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "s2_broker",
+    "nl": false,
+    "rap": false,
+    "rh": 0,
+    "inputs": 0,
+    "x": 120,
+    "y": 1150,
+    "wires": [
+      [
+        "s2_alarm"
+      ]
+    ]
+  }
+]

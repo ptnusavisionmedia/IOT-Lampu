@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penguji Smart Street Lighting</title>
+<style>
+  :root{--bg:#f4f6fb;--card:#fff;--tx:#1d2433;--mut:#667085;--bd:#e1e5ee;--ok:#12805c;--bad:#c0392b;--warn:#b7791f;--acc:#2f5fd0}
+  @media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#181e2a;--tx:#e8ecf4;--mut:#93a0b8;--bd:#2a3345;--ok:#3ecf9a;--bad:#ff7b6b;--warn:#f0b64d;--acc:#7aa2ff}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
+  header{padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  h1{font-size:18px;margin:0}
+  main{max-width:1000px;margin:0 auto;padding:0 16px 40px;display:grid;gap:14px}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}
+  h2{font-size:14px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .kv{border:1px solid var(--bd);border-radius:10px;padding:8px 10px}
+  .kv small{display:block;color:var(--mut)}
+  .kv b{font-size:18px}
+  .pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;border:1px solid var(--bd)}
+  .on{color:var(--ok)} .off{color:var(--mut)} .bad{color:var(--bad)} .warn{color:var(--warn)}
+  .bar{position:relative;height:26px;border-radius:8px;background:linear-gradient(90deg,#f6d860,#444 100%);margin:10px 0 4px;overflow:hidden}
+  .mark{position:absolute;top:0;bottom:0;width:2px;background:#fff}
+  .mark span{position:absolute;top:-1px;left:4px;font-size:10px;color:#fff;white-space:nowrap}
+  .needle{position:absolute;top:0;bottom:0;width:4px;background:#e03131;transition:left .3s}
+  button{font:inherit;padding:8px 12px;border-radius:9px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+  button.p{background:var(--acc);color:#fff;border-color:var(--acc)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  input[type=number]{font:inherit;width:110px;padding:7px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--bd);vertical-align:top}
+  th{color:var(--mut);font-weight:600}
+  .res-PASS{color:var(--ok);font-weight:700}.res-FAIL{color:var(--bad);font-weight:700}.res-WAIT{color:var(--warn);font-weight:700}
+  #log{height:180px;overflow:auto;font:12px/1.5 ui-monospace,Consolas,monospace;background:var(--bg);border-radius:8px;padding:8px;border:1px solid var(--bd)}
+  .note{color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Penguji Smart Street Lighting <span class="note">(Wokwi ⇄ Web via MQTT)</span></h1>
+  <div class="row">
+    <span id="conn" class="pill bad">Broker: terputus</span>
+    <span id="dev" class="pill off">ESP32: ?</span>
+  </div>
+</header>
+<main>
+
+<div class="card">
+  <h2>Cara pakai</h2>
+  <ol class="note" style="margin:0;padding-left:20px">
+    <li>Jalankan simulasi di Wokwi (tab Wokwi harus terbuka di depan, kalau disembunyikan simulasi berhenti).</li>
+    <li>Halaman ini otomatis membaca data ESP32 dan bisa mengirim perintah ke ESP32.</li>
+    <li>Uji siang–malam: geser slider <b>Lux</b> pada LDR di Wokwi. Halaman ini membaca hasilnya.</li>
+    <li>Uji kontrol manual dan ambang: tekan tombol <b>Mulai</b> pada tabel uji. Halaman mengirim perintah, lalu memeriksa balasan ESP32.</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h2>Status langsung dari Wokwi</h2>
+  <div class="grid">
+    <div class="kv"><small>ADC LDR (bukan lux)</small><b id="adc">–</b></div>
+    <div class="kv"><small>Kondisi cahaya</small><b id="light">–</b></div>
+    <div class="kv"><small>Mode</small><b id="mode">–</b></div>
+    <div class="kv"><small>Perintah lampu</small><b id="cmd">–</b></div>
+    <div class="kv"><small>Output LED</small><b id="out">–</b></div>
+    <div class="kv"><small>Alarm</small><b id="alarm">–</b></div>
+    <div class="kv"><small>Ambang</small><b id="thr">–</b></div>
+    <div class="kv"><small>Sampel / usia data</small><b id="seq">–</b></div>
+  </div>
+  <div class="bar" id="bar"><div class="mark" id="mOff"><span>OFF</span></div><div class="mark" id="mOn"><span>ON</span></div><div class="needle" id="needle" style="left:0"></div></div>
+  <div class="note">Kiri = terang (ADC rendah), kanan = gelap (ADC tinggi). Garis merah = nilai sekarang.</div>
+</div>
+
+<div class="card">
+  <h2>Kontrol dari web → Wokwi</h2>
+  <div class="row" style="margin-bottom:10px">
+    <button data-mode="AUTO">AUTO</button>
+    <button data-mode="MANUAL_ON">MANUAL ON</button>
+    <button data-mode="MANUAL_OFF">MANUAL OFF</button>
+  </div>
+  <div class="row">
+    <label>ON ≥ <input id="tOn" type="number" value="2500"></label>
+    <label>OFF ≤ <input id="tOff" type="number" value="1800"></label>
+    <button id="btnThr">Terapkan ambang</button>
+    <button id="btnReset">Reset 2500/1800</button>
+  </div>
+  <p class="note" style="margin:8px 0 0">Tombol MODE dan GANGGUAN fisik di Wokwi juga tercermin di sini (sinkronisasi dua arah).</p>
+</div>
+
+<div class="card">
+  <h2>Uji: siang–malam, kontrol manual, sinkronisasi status</h2>
+  <div class="row" style="margin-bottom:8px">
+    <button class="p" id="btnAll">Jalankan uji otomatis (U3–U8)</button>
+    <button id="btnCsv">Unduh hasil (CSV)</button>
+    <button id="btnClear">Kosongkan hasil</button>
+  </div>
+  <table>
+    <thead><tr><th>ID</th><th>Skenario</th><th>Yang diperiksa</th><th>Hasil</th><th>Nilai terbaca</th><th></th></tr></thead>
+    <tbody id="tests"></tbody>
+  </table>
+  <p class="note">Hasil PASS/FAIL dinilai dari data yang benar-benar diterima dari ESP32 di halaman ini. Hasil kosong berarti belum diuji. U1 dan U2 butuh Anda menggeser slider Lux di Wokwi (batas waktu 90 detik).</p>
+</div>
+
+<div class="card">
+  <h2>Log pesan</h2>
+  <div id="log"></div>
+</div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+const PREFIX = "sekolah/siraj/streetlight/01";
+const BROKER = "wss://broker.hivemq.com:8884/mqtt";
+const $ = id => document.getElementById(id);
+let S = null, lastRx = 0, cfg = null, events = [], waiters = [];
+const results = {};
+
+function log(t){ const d=$("log"); d.textContent += new Date().toLocaleTimeString()+"  "+t+"\n"; d.scrollTop=d.scrollHeight; }
+
+const client = mqtt.connect(BROKER, {clientId:"web-tester-"+Math.random().toString(16).slice(2,8), reconnectPeriod:2000, connectTimeout:8000});
+client.on("connect", () => { $("conn").textContent="Broker: tersambung"; $("conn").className="pill on";
+  client.subscribe(PREFIX+"/#", {qos:0}); log("Tersambung ke broker, subscribe "+PREFIX+"/#"); });
+client.on("close", () => { $("conn").textContent="Broker: terputus"; $("conn").className="pill bad"; });
+client.on("error", e => log("Error MQTT: "+e.message));
+client.on("message", (topic, buf, pkt) => {
+  const sub = topic.slice(PREFIX.length);
+  let j; try { j = JSON.parse(buf.toString()); } catch { log("Bukan JSON: "+sub); return; }
+  if (sub==="/telemetry"){ S=j; lastRx=Date.now(); render(); check(); }
+  else if (sub==="/config"){ cfg=j; log("config: ON>="+j.threshold_on+" OFF<="+j.threshold_off); check(); }
+  else if (sub==="/status"){ log("status: "+(j.online?"ESP32 ONLINE":"ESP32 OFFLINE")+(pkt.retain?" (retained)":"")); if(!j.online){ lastRx=0; } render(); }
+  else if (sub==="/event"){ events.push({t:Date.now(),...j}); log("event "+j.type+": "+(j.detail||"")); check(); }
+  // pesan /cmd/* buatan kita sendiri tidak ditampilkan
+});
+
+function send(sub, obj){ client.publish(PREFIX+sub, JSON.stringify(obj), {qos:0, retain:false}); log("KIRIM "+sub+" "+JSON.stringify(obj)); }
+
+function fresh(){ return lastRx && Date.now()-lastRx < 6000; }
+function render(){
+  const f = fresh();
+  $("dev").textContent = f ? "ESP32: ONLINE" : "ESP32: tidak ada data"; $("dev").className = "pill "+(f?"on":"bad");
+  if(!S) return;
+  $("adc").textContent=S.adc; $("mode").textContent=S.mode;
+  $("cmd").innerHTML = S.lamp_command?'<span class="on">ON</span>':'<span class="off">OFF</span>';
+  $("out").innerHTML = S.lamp_output?'<span class="on">ON</span>':'<span class="off">OFF</span>';
+  $("alarm").innerHTML = S.alarm?'<span class="bad">ALARM</span>':'normal';
+  $("thr").textContent = "ON≥"+S.threshold_on+" OFF≤"+S.threshold_off;
+  $("light").textContent = S.adc>=S.threshold_on?"Gelap (malam)":S.adc<=S.threshold_off?"Terang (siang)":"Zona tengah";
+  const age = Math.round((Date.now()-lastRx)/1000);
+  $("seq").textContent = "#"+S.seq+" / "+age+" dtk";
+  const p = v => (v/4095*100)+"%";
+  $("mOff").style.left=p(S.threshold_off); $("mOn").style.left=p(S.threshold_on); $("needle").style.left="calc("+p(S.adc)+" - 2px)";
+}
+setInterval(render, 1000);
+
+// ---------- kontrol ----------
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => send("/cmd/mode", {mode:b.dataset.mode}));
+$("btnThr").onclick = () => send("/cmd/threshold", {threshold_on:Number($("tOn").value), threshold_off:Number($("tOff").value)});
+$("btnReset").onclick = () => { $("tOn").value=2500; $("tOff").value=1800; send("/cmd/threshold", {threshold_on:2500, threshold_off:1800}); };
+
+// ---------- mesin uji ----------
+// Setiap uji: setup() mengirim perintah (opsional), cond() mengembalikan teks nilai terbaca bila lolos (atau false).
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function waitFor(cond, ms){ return new Promise(res => {
+  const w = {cond, res, to:setTimeout(()=>{ waiters=waiters.filter(x=>x!==w); res(false); }, ms)};
+  const v = cond(); if(v){ clearTimeout(w.to); res(v); return; } waiters.push(w); }); }
+function check(){ waiters = waiters.filter(w => { const v=w.cond(); if(v){ clearTimeout(w.to); w.res(v); return false; } return true; }); }
+
+const T = [
+  {id:"U1", name:"Siang: lux tinggi (terang)", want:"Geser Lux di Wokwi ke terang → mode AUTO, ADC ≤ ambang OFF, perintah OFF, LED OFF", manual:true,
+    run: async()=>{ send("/cmd/mode",{mode:"AUTO"}); return waitFor(()=>S&&fresh()&&S.mode==="AUTO"&&S.adc<=S.threshold_off&&!S.lamp_command&&!S.lamp_output&&("ADC="+S.adc+" cmd=OFF out=OFF"),90000); }},
+  {id:"U2", name:"Malam: lux rendah (gelap)", want:"Geser Lux di Wokwi ke gelap → mode AUTO, ADC ≥ ambang ON, perintah ON, LED ON", manual:true,
+    run: async()=>{ send("/cmd/mode",{mode:"AUTO"}); return waitFor(()=>S&&fresh()&&S.mode==="AUTO"&&S.adc>=S.threshold_on&&S.lamp_command&&S.lamp_output&&("ADC="+S.adc+" cmd=ON out=ON"),90000); }},
+  {id:"U3", name:"Manual ON dari web", want:"Kirim MANUAL_ON → telemetry mode MANUAL_ON, perintah ON, LED ON ≤ 6 dtk (tanpa fault)",
+    run: async()=>{ send("/cmd/mode",{mode:"MANUAL_ON"}); return waitFor(()=>S&&S.mode==="MANUAL_ON"&&S.lamp_command&&(S.lamp_output||S.fault_simulated)&&("mode="+S.mode+" cmd=ON out="+(S.lamp_output?"ON":"OFF")),6000); }},
+  {id:"U4", name:"Manual OFF dari web", want:"Kirim MANUAL_OFF → mode MANUAL_OFF, perintah OFF, LED OFF ≤ 6 dtk",
+    run: async()=>{ send("/cmd/mode",{mode:"MANUAL_OFF"}); return waitFor(()=>S&&S.mode==="MANUAL_OFF"&&!S.lamp_command&&!S.lamp_output&&"mode=MANUAL_OFF cmd=OFF out=OFF",6000); }},
+  {id:"U5", name:"Kembali ke AUTO", want:"Kirim AUTO → mode AUTO; perintah mengikuti LDR (ADC≥ON→ON, ADC≤OFF→OFF)",
+    run: async()=>{ send("/cmd/mode",{mode:"AUTO"}); return waitFor(()=>{ if(!(S&&S.mode==="AUTO")) return false;
+        if(S.adc>=S.threshold_on) return S.lamp_command&&"AUTO, ADC="+S.adc+" → cmd=ON";
+        if(S.adc<=S.threshold_off) return !S.lamp_command&&"AUTO, ADC="+S.adc+" → cmd=OFF";
+        return "AUTO, ADC="+S.adc+" (zona tengah, perintah dipertahankan)"; },6000); }},
+  {id:"U6", name:"Ubah ambang dari web", want:"Kirim ON=2600 OFF=1700 → telemetry & config memakai nilai baru; lalu dikembalikan",
+    run: async()=>{ send("/cmd/threshold",{threshold_on:2600,threshold_off:1700});
+      const v = await waitFor(()=>S&&S.threshold_on===2600&&S.threshold_off===1700&&"ON=2600 OFF=1700 diterima",6000);
+      send("/cmd/threshold",{threshold_on:2500,threshold_off:1800}); await sleep(1500); return v; }},
+  {id:"U7", name:"Ambang tidak valid ditolak", want:"Kirim ON=1000 OFF=1500 (OFF>ON) → event THRESHOLD_REJECTED, ambang tidak berubah",
+    run: async()=>{ const t0=Date.now(), on=S&&S.threshold_on, off=S&&S.threshold_off;
+      send("/cmd/threshold",{threshold_on:1000,threshold_off:1500});
+      return waitFor(()=>events.some(e=>e.t>=t0&&e.type==="THRESHOLD_REJECTED")&&S&&S.threshold_on===on&&S.threshold_off===off&&"THRESHOLD_REJECTED, ambang tetap "+on+"/"+off,6000); }},
+  {id:"U8", name:"Sinkronisasi status (perintah web = telemetry)", want:"Setelah perintah MANUAL_ON lalu AUTO, status di web identik dengan telemetry ESP32 (mode dan sampel naik)",
+    run: async()=>{ const s0=S&&S.seq; send("/cmd/mode",{mode:"MANUAL_ON"});
+      const a=await waitFor(()=>S&&S.mode==="MANUAL_ON"&&"MANUAL_ON terlihat",6000);
+      send("/cmd/mode",{mode:"AUTO"});
+      const b=await waitFor(()=>S&&S.mode==="AUTO"&&S.seq>s0&&"AUTO terlihat, seq "+s0+"→"+S.seq,6000);
+      return a&&b&&(a+"; "+b); }},
+];
+
+function renderTests(){
+  $("tests").innerHTML = T.map(t => { const r=results[t.id]||{};
+    return `<tr><td>${t.id}</td><td>${t.name}</td><td>${t.want}</td>
+    <td class="res-${r.res||''}">${r.res||"belum diuji"}</td><td>${r.val||""}</td>
+    <td><button data-t="${t.id}">Mulai</button></td></tr>`; }).join("");
+  document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>runOne(b.dataset.t));
+}
+async function runOne(id){
+  const t=T.find(x=>x.id===id);
+  if(!fresh()){ results[id]={res:"FAIL",val:"Tidak ada data ESP32 (Wokwi belum jalan / tab tersembunyi)"}; renderTests(); return; }
+  results[id]={res:"WAIT",val:t.manual?"Geser slider Lux di Wokwi sekarang…":"menunggu balasan…"}; renderTests();
+  const v = await t.run();
+  results[id]={res:v?"PASS":"FAIL", val:v||"Tidak ada balasan yang sesuai dalam batas waktu", at:new Date().toLocaleTimeString()}; renderTests();
+  log("Uji "+id+": "+results[id].res+" — "+results[id].val);
+}
+$("btnAll").onclick = async()=>{ for(const id of ["U3","U4","U5","U6","U7","U8"]) await runOne(id); };
+$("btnClear").onclick = ()=>{ for(const k in results) delete results[k]; renderTests(); };
+$("btnCsv").onclick = ()=>{
+  const rows=[["id","skenario","diperiksa","hasil","nilai_terbaca","waktu"]].concat(T.map(t=>{const r=results[t.id]||{};return [t.id,t.name,t.want,r.res||"",r.val||"",r.at||""];}));
+  const csv="﻿"+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download="hasil-uji-web.csv"; a.click(); };
+renderTests();
+</script>
+</body>
+</html>
