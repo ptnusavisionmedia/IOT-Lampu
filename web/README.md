@@ -18,7 +18,9 @@ Browser membuka WebSocket aman ke `wss://broker.hivemq.com:8884/mqtt`. ESP32 di 
 Syarat agar lampu di Wokwi berubah:
 1. `sketch.ino` terbaru (ada topik `cmd/light`) berjalan di Wokwi.
 2. Simulasi Wokwi berjalan dan tab-nya terbuka di depan (simulasi berhenti bila tab tersembunyi).
-3. Awalan topik di `public/index.html` (`const P = ...`) sama dengan `TOPIC_PREFIX` di sketch.
+3. Awalan topik sama dengan `TOPIC_PREFIX` di sketch. Bawaannya `sekolah/siraj/streetlight/01`; untuk mengganti, klik "ubah topik" di bawah halaman atau buka `index.html?topic=awalan/anda` (hanya huruf, angka, `_`, `-`, dan `/`).
+
+Bila belum ada data dari ESP32, halaman menampilkan kotak "Belum ada data dari ESP32" berisi status broker dan langkah pemeriksaan. Bila sketch di Wokwi masih lama (tanpa `cmd/light`), tombol Siang/Malam menampilkan pesan khusus. Lihat juga bagian "Tidak tersambung?" di README utama.
 
 ## Menjalankan
 **Lokal:** klik dua kali `public/index.html` (perlu internet untuk pustaka MQTT dan broker).

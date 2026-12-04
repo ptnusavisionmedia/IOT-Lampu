@@ -1,0 +1,18 @@
+{
+  "name": "streetlight-telegram-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bot Telegram untuk memantau dan mengontrol lampu jalan pintar (ESP32 Wokwi) lewat MQTT",
+  "type": "module",
+  "main": "bot.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=../.env bot.js",
+    "test": "node test/uji-lokal.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "mqtt": "^5.10.1"
+  }
+}

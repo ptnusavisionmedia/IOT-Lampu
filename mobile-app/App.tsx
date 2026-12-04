@@ -114,6 +114,24 @@ function Home({ prefix, onPrefix }: { prefix: string; onPrefix: (p: string) => v
           </View>
         </View>
 
+        {/* Petunjuk bila belum ada data dari ESP32 */}
+        {!live && (
+          <View style={st.diag}>
+            <Text style={st.diagH}>Belum ada data dari ESP32</Text>
+            <Text style={st.diagState}>
+              {s.conn !== 'connected'
+                ? `Broker: ${s.conn === 'connecting' ? 'menyambung' : 'terputus'} (cek internet HP)${s.connErr ? '\nPenyebab: ' + s.connErr : ''}`
+                : s.ageSec !== null
+                  ? `Broker: tersambung · data terakhir ${s.ageSec} dtk lalu (kedaluwarsa)`
+                  : 'Broker: tersambung · belum ada data dari ESP32'}
+            </Text>
+            <Text style={st.diagTxt}>1. Di Wokwi tekan Start (segitiga hijau).</Text>
+            <Text style={st.diagTxt}>2. Serial Monitor harus menampilkan WiFi=OK dan MQTT=OK.</Text>
+            <Text style={st.diagTxt}>3. Biarkan tab Wokwi terbuka di depan; di tab tersembunyi simulasi berhenti.</Text>
+            <Text style={st.diagTxt}>4. Awalan topik (ikon gir) harus sama dengan TOPIC_PREFIX di sketch.</Text>
+          </View>
+        )}
+
         {/* Scene */}
         <View style={{ marginTop: 20 }}>
           <Scene night={night} lit={lit} idle={!live} border={c.line} panel={c.panel} />
@@ -313,6 +331,10 @@ function makeStyles(c: Palette) {
     header: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, paddingTop: 22, paddingBottom: 16, borderBottomWidth: hair, borderBottomColor: c.line },
     h1: { color: c.ink, fontSize: 20, fontWeight: '600', letterSpacing: -0.2 },
     sub: { color: c.ink2, fontSize: 13, marginTop: 2 },
+    diag: { marginTop: 16, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: c.warn, backgroundColor: c.panel, padding: 12 },
+    diagH: { color: c.warn, fontSize: 11, fontWeight: '600', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 6 },
+    diagState: { color: c.ink, fontFamily: mono, fontSize: 12, fontWeight: '500', marginBottom: 6 },
+    diagTxt: { color: c.ink2, fontSize: 13, lineHeight: 19 },
     conn: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingBottom: 2 },
     connTxt: { color: c.ink, fontFamily: mono, fontSize: 12, fontWeight: '500' },
     led: { width: 8, height: 8, borderRadius: 4 },

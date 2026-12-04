@@ -186,6 +186,13 @@ void emitSample() {
   seq++;
   printSerialLine();
   if (mqtt.connected()) {
+    // Kirim ulang status "online" (retained) tiap 15 dtk: bila Last Will basi dari sesi lama tiba
+    // setelah restart dan menimpa status, ia terkoreksi dalam beberapa detik.
+    static unsigned long lastOnlineAt = 0;
+    if (millis() - lastOnlineAt >= 15000) {
+      lastOnlineAt = millis();
+      publishOnline();
+    }
     JsonDocument doc;
     doc["seq"] = seq;
     doc["uptime_ms"] = millis();
@@ -347,7 +354,10 @@ void connectMqtt() {
     emitEvent("MQTT_CONNECTED", clientId);
     dirty = true;  // kirim status terbaru segera
   } else {
-    Serial.printf("[MQTT] gagal, rc=%d. Coba lagi %lu detik\n", mqtt.state(), mqttRetryDelay / 1000);
+    int rc = mqtt.state();
+    const char *why = rc == -4 ? "timeout" : rc == -3 ? "koneksi terputus" : rc == -2 ? "broker tidak terjangkau (internet/DNS/port 1883)"
+                    : rc == -1 ? "terputus" : rc == 2 ? "client ID ditolak" : rc == 5 ? "tidak diizinkan" : "lainnya";
+    Serial.printf("[MQTT] gagal, rc=%d (%s). Coba lagi %lu detik\n", rc, why, mqttRetryDelay / 1000);
     mqttRetryDelay = min(mqttRetryDelay * 2, MQTT_RETRY_MAX);
   }
 }
@@ -406,10 +416,14 @@ void setup() {
   lampOutput = lampCommand && !faultSimulated;
   digitalWrite(PIN_LED, lampOutput ? HIGH : LOW);
 
-  // Client ID tetap dan khusus proyek ini. Tujuannya: setelah ESP32 restart, broker memutus sesi lama
-  // lebih dulu (Last Will lama terkirim SEBELUM status "online" baru), sehingga status retained tidak
-  // tertimpa "offline" yang basi. Jika memakai broker bersama, ganti bagian "siraj" dengan nama Anda.
-  clientId = "sekolah-siraj-streetlight-01";
+  // Client ID = nama proyek + akhiran acak per sesi. Di broker publik, dua klien dengan ID yang sama
+  // saling menendang (broker memutus yang lama setiap yang baru masuk), misalnya bila Wokwi terbuka di
+  // dua tab/perangkat. Akhiran acak mencegah itu. Last Will sesi lama tetap terkirim begitu koneksinya
+  // putus (Wokwi menutup soket saat simulasi dihentikan), dan web/aplikasi menilai "aktif" dari telemetry,
+  // bukan dari status retained.
+  char suffix[8];
+  snprintf(suffix, sizeof(suffix), "%04x", (unsigned)(esp_random() & 0xFFFF));
+  clientId = String("sekolah-siraj-streetlight-01-") + suffix;
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
   mqtt.setCallback(onMqttMessage);
   mqtt.setBufferSize(512);

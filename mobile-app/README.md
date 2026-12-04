@@ -27,17 +27,19 @@ Aplikasi Android/iOS tanpa login yang terhubung ke ESP32 di Wokwi lewat MQTT. Fi
 5. Status di aplikasi berubah menjadi **Wokwi tersambung**. Tombol aktif hanya saat Wokwi mengirim data.
 
 ## Build APK dan update otomatis (EAS)
-Proyek sudah terhubung ke Expo: `@nusaaplikasi/smart-street-lighting` (ID di `app.json`). Perlu login Expo di komputer (`npx eas-cli login`, dilakukan Anda sendiri).
+Proyek terhubung ke Expo: `@smartglobalnusantara/smart-street-lighting` (ID di `app.json`). Perlu login Expo di komputer (`npx eas-cli login`, dilakukan Anda sendiri).
 
 **Build APK (sekali saja, atau saat versi aplikasi/native berubah):**
 ```
-npx eas-cli build --platform android --profile production
+npx eas-cli build --platform android --profile preview
 ```
-Hasilnya tautan unduh APK di <https://expo.dev/accounts/nusaaplikasi/projects/smart-street-lighting/builds>. Buka tautan itu atau pindai QR-nya di HP, unduh, lalu pasang (izinkan "pasang dari sumber tidak dikenal"). Build memakai saluran (channel) `production`. iOS tidak bisa dipasang langsung tanpa akun Apple Developer berbayar.
+Hasilnya tautan unduh APK di <https://expo.dev/accounts/smartglobalnusantara/projects/smart-street-lighting/builds>. Buka tautan itu atau pindai QR-nya di HP, unduh, lalu pasang (izinkan "pasang dari sumber tidak dikenal"). **Profil build menentukan saluran update**: profil `preview` memakai saluran `preview`, profil `production` memakai `production` (lihat `eas.json`). iOS tidak bisa dipasang langsung tanpa akun Apple Developer berbayar.
 
-**Update tanpa build ulang (OTA):** setelah mengubah kode JavaScript/tampilan:
+Paket gratis Expo membatasi jumlah build Android per bulan. Bila jatah habis, build ditolak sampai bulan berikutnya; update OTA (di bawah) tidak memakai jatah build.
+
+**Update tanpa build ulang (OTA):** setelah mengubah kode JavaScript/tampilan, kirim ke saluran yang **sama dengan profil build APK-nya** (untuk APK `preview`: `--channel preview`; salah saluran = HP tidak menerima update):
 ```
-npx eas-cli update --channel production --message "ringkasan perubahan"
+npx eas-cli update --channel preview --environment preview --message "ringkasan perubahan"
 ```
 Aplikasi di HP mengunduh update saat dibuka, lalu dipakai pada pembukaan berikutnya (atau setelah ditutup dan dibuka lagi). Batasannya: OTA hanya untuk kode JS dan aset. Bila Anda menambah pustaka native, mengubah izin/ikon/`app.json` native, atau menaikkan `version`, build APK harus diulang. Update hanya sampai ke APK dengan `version` yang sama (`runtimeVersion` mengikuti versi aplikasi).
 
@@ -52,5 +54,10 @@ Aplikasi di HP mengunduh update saat dibuka, lalu dipakai pada pembukaan berikut
 - `src/useStreetLight.ts` — status, perintah, dan konfirmasi dari ESP32
 - `src/components/Scene.tsx` — gambar lampu jalan (SVG)
 
+## Bila aplikasi tidak tersambung
+Bila tidak ada data, aplikasi menampilkan kotak **"Belum ada data dari ESP32"** berisi status broker, **penyebab terakhir** kegagalan sambungan (mis. "gagal tersambung ke broker: ..."), dan langkah pemeriksaan. Cek berurutan: simulasi Wokwi berjalan dengan `MQTT=OK`, tab Wokwi di depan, sketch terbaru, dan awalan topik (ikon gir) sama dengan `TOPIC_PREFIX`.
+
+Koneksi dibuat lebih tahan banting: aplikasi hanya berlangganan topik yang dipakai (`telemetry`, `event`), dianggap tersambung hanya setelah subscribe dikonfirmasi broker, menyambung ulang otomatis, dan **menyambung ulang segera saat aplikasi kembali ke layar depan** (soket bisa mati diam-diam saat HP terkunci atau jaringan berganti).
+
 ## Status pengujian
-Diuji: pengetikan (`tsc`), `expo-doctor` (20/20), bundel Android berhasil, klien MQTT di Node terhadap broker asli, dan tampilan versi web dengan ESP32 tiruan. **Belum diuji di Expo Go pada HP sungguhan.**
+Diuji: pengetikan (`tsc`); `npm run test:koneksi` (15 pemeriksaan: sambung, telemetry, publish, sambung ulang paksa, pulih otomatis setelah soket diputus, berhenti bersih) terhadap broker asli di Node; dan seluruh tombol (Siang, Malam, Sensor, Matikan lampu manual) lewat build web aplikasi terhadap **simulasi Wokwi asli**. **Belum diuji di HP sungguhan atau Expo Go.** Perilaku khusus HP (soket mati saat layar dikunci) hanya ditangani lewat kode, belum diamati langsung.

@@ -78,7 +78,7 @@ Awalan: `sekolah/siraj/streetlight/01`. Semua memakai **QoS 0** (hanya itu yang 
 | Topik | Arah | Retained | Contoh payload |
 |-------|------|----------|----------------|
 | `…/telemetry` | ESP32 → Node-RED | tidak | `{"seq":1,"uptime_ms":2000,"adc":3100,"mode":"AUTO","lamp_command":true,"lamp_output":true,"fault_simulated":false,"alarm":false,"threshold_on":2500,"threshold_off":1800}` |
-| `…/status` | ESP32 → Node-RED | **ya** | `{"online":true,"client_id":"sekolah-siraj-streetlight-01","fw":"1.0"}`; Last Will: `{"online":false}` |
+| `…/status` | ESP32 → Node-RED | **ya** | `{"online":true,"client_id":"sekolah-siraj-streetlight-01-a3f1","fw":"1.0"}` (dikirim ulang tiap 15 dtk); Last Will: `{"online":false}` |
 | `…/config` | ESP32 → Node-RED | **ya** | `{"threshold_on":2500,"threshold_off":1800,"adc_min":0,"adc_max":4095,"min_gap":100}` |
 | `…/event` | ESP32 → Node-RED | tidak | `{"seq":12,"uptime_ms":24000,"type":"ALARM_ON","detail":"…"}` |
 | `…/cmd/mode` | Node-RED → ESP32 | **tidak** | `{"mode":"MANUAL_ON"}` |
@@ -86,7 +86,7 @@ Awalan: `sekolah/siraj/streetlight/01`. Semua memakai **QoS 0** (hanya itu yang 
 
 **Kebijakan retained:** status dan konfigurasi retained agar dashboard yang baru dibuka langsung tahu keadaan terakhir. Perintah **tidak** retained: kalau retained, perintah lama bisa dijalankan tanpa sengaja saat ESP32 tersambung kembali dan menimpa perubahan terbaru dari tombol lokal. Telemetry tidak retained agar tidak ada data usang.
 
-**Client ID:** tetap dan khusus proyek (`sekolah-siraj-streetlight-01`), bukan acak. Alasannya terbukti saat uji di Wokwi: dengan ID acak, Last Will dari sesi lama yang kedaluwarsa tiba setelah ESP32 restart dan menimpa status retained menjadi `offline` padahal perangkat online. Dengan ID tetap, broker memutus sesi lama lebih dulu. Ganti `siraj` dengan nama Anda bila ada orang lain memakai ID yang sama.
+**Client ID:** `sekolah-siraj-streetlight-01-` + 4 digit heks acak per sesi. Sebelumnya ID tetap, tetapi di broker publik dua klien ber-ID sama saling menendang: simulasi Wokwi yang terbuka di dua tab/perangkat memutus satu sama lain terus-menerus, sehingga ESP32 "tidak mau tersambung". Konsekuensi ID acak: Last Will sesi lama yang kedaluwarsa bisa tiba setelah restart dan menimpa status retained menjadi `offline`. Untuk itu ESP32 mengirim ulang status `online` (retained) tiap 15 detik sehingga status terkoreksi sendiri. Web dan aplikasi mobile menilai "aktif" dari telemetry, bukan dari status retained.
 
 **Broker publik (HiveMQ, `broker.hivemq.com:1883`):** hanya untuk demo. Siapa pun bisa membaca/menulis topik yang sama, tanpa enkripsi, bisa tidak tersedia, dan topik bisa bentrok bila orang lain memakai nama yang sama. Karena itu awalan topik dibuat khusus dan **tidak ada rahasia** yang dikirim lewat MQTT. Token Telegram hanya ada di Node-RED.
 

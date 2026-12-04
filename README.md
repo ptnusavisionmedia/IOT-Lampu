@@ -10,6 +10,8 @@ Lampu jalan pintar simulasi: LED menyala saat gelap (hysteresis), bisa dikontrol
 |---|---|
 | `diagram.json`, `sketch.ino`, `libraries.txt` | Proyek Wokwi (ESP32) |
 | `node-red-flow.json` | Flow Node-RED + dashboard (impor) |
+| `telegram-bot/` | Bot Telegram mandiri (Node.js): `/status`, kontrol siang/malam, peringatan alarm dan offline. Lihat `telegram-bot/README.md` |
+| `web/`, `mobile-app/` | Panel web dan aplikasi Expo |
 | `.env.example`, `jalankan-nodered.ps1` | Konfigurasi Telegram lokal + peluncur |
 | `desain-sistem.md` | Kebutuhan, aturan kontrol, pin, topik MQTT |
 | `skenario-pengujian.csv` | Kasus uji (hasil aktual masih kosong) |
@@ -29,6 +31,16 @@ Lampu jalan pintar simulasi: LED menyala saat gelap (hysteresis), bisa dikontrol
 **Catatan hasil uji di Wokwi:** diagram memakai board `board-esp32-devkit-c-v4` (bawaan proyek ESP32 baru; pin ditulis `esp:34`, `esp:23`, dst.). Di Wokwi, pustaka `ArduinoJson` harus terpasang lewat Library Manager (isi `libraries.txt` saja tidak cukup bila tab Library Manager belum menambahkannya). Kompilasi pertama bisa antre 20–40 detik. Tombol bisa juga ditekan dengan papan ketik: **M** = MODE, **G** = GANGGUAN (atribut `key`, aktif setelah simulasi dimulai ulang). Tekan tombol di layar cukup beberapa ratus milidetik; klik yang terlalu singkat (< 50 ms) sengaja diabaikan oleh debounce.
 
 **Tombol:** MODE (hijau) = AUTO → MANUAL ON → MANUAL OFF → AUTO. GANGGUAN (merah) = nyala/matikan simulasi lampu gagal. Ketik `d` di Serial Monitor untuk menguji MQTT putus ±20 detik.
+
+### Tidak tersambung? (web / aplikasi tetap "menunggu wokwi")
+
+Web dan aplikasi hanya membaca data yang dikirim ESP32 lewat broker, jadi cek berurutan:
+
+1. **Simulasi harus jalan** (tombol Start ditekan) dan Serial Monitor menampilkan `WiFi=OK | MQTT=OK`. Bila `MQTT=putus`, baris `[MQTT] gagal, rc=...` menjelaskan sebabnya.
+2. **Tab Wokwi harus di depan.** Di tab/jendela tersembunyi simulasi melambat atau berhenti.
+3. **Sketch harus yang terbaru.** Sketch lama tetap mengirim data (status "tersambung") tetapi tidak mengenal topik `cmd/light`, sehingga Siang/Malam gagal. Web dan aplikasi sekarang memberi pesan khusus untuk kasus ini.
+4. **`TOPIC_PREFIX` di sketch harus sama** dengan topik di web/aplikasi. Di web pakai tautan "ubah topik" di bawah halaman (atau `?topic=...`); di aplikasi pakai ikon gir.
+5. **Jangan jalankan dua simulasi bersamaan.** Client ID MQTT kini memakai akhiran acak sehingga dua simulasi tidak saling memutus, tetapi keduanya tetap mengirim ke topik yang sama dan data saling tumpang tindih.
 
 ## Langkah B — Node-RED dan dashboard
 

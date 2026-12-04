@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { ConnState, StreetLightMqtt } from './mqttClient';
 
 export type Telemetry = {
@@ -37,6 +38,7 @@ const hhmmss = () => new Date().toTimeString().slice(0, 8);
 
 export function useStreetLight(prefix: string) {
   const [conn, setConn] = useState<ConnState>('connecting');
+  const [connErr, setConnErr] = useState('');
   const [tele, setTele] = useState<Telemetry | null>(null);
   const [lastRx, setLastRx] = useState(0);
   const [now, setNow] = useState(Date.now());
@@ -65,8 +67,13 @@ export function useStreetLight(prefix: string) {
     setTele(null);
     teleRef.current = null;
     setLastRx(0);
+    setConnErr('');
     const m = new StreetLightMqtt(prefix, {
-      onState: setConn,
+      onState: (s, detail) => {
+        setConn(s);
+        if (s === 'connected') setConnErr('');
+        else if (detail) setConnErr(detail); // alasan terakhir tetap tampil selama masih mencoba
+      },
       onMessage: (sub, payload, retained) => {
         if (sub === '/telemetry' && isTelemetry(payload)) {
           teleRef.current = payload;
@@ -111,6 +118,17 @@ export function useStreetLight(prefix: string) {
     lastRxRef.current = lastRx;
   }, [lastRx]);
 
+  // Soket bisa mati diam-diam saat HP terkunci atau jaringan berganti. Saat aplikasi kembali ke layar
+  // depan dan sambungan putus atau datanya basi, sambung ulang segera tanpa menunggu pemeriksaan keepalive.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active') return;
+      const m = mqttRef.current;
+      if (m && (!m.isConnected() || Date.now() - lastRxRef.current > STALE_MS)) m.reconnectNow();
+    });
+    return () => sub.remove();
+  }, []);
+
   /** Kirim satu atau beberapa pesan lalu tunggu telemetry yang membuktikan perintah diterapkan. */
   const command = useCallback(
     (sends: Array<[string, unknown]>, check: (t: Telemetry) => boolean, label: string) => {
@@ -143,7 +161,16 @@ export function useStreetLight(prefix: string) {
   );
 
   const setLight = useCallback(
-    (l: 'SIANG' | 'MALAM' | 'SENSOR') =>
+    (l: 'SIANG' | 'MALAM' | 'SENSOR') => {
+      // Sketch lama tidak mengirim field "sim" dan tidak mengenal topik cmd/light.
+      const cur = teleRef.current;
+      if (cur && Date.now() - lastRxRef.current <= STALE_MS && cur.sim === undefined) {
+        say(
+          { kind: 'error', text: 'Sketch di Wokwi masih versi lama (tanpa cmd/light). Tempel sketch.ino terbaru di Wokwi lalu Start ulang.' },
+          9000,
+        );
+        return;
+      }
       command(
         [
           ['/cmd/mode', { mode: 'AUTO' }],
@@ -151,8 +178,9 @@ export function useStreetLight(prefix: string) {
         ],
         (t) => t.mode === 'AUTO' && t.sim === l,
         l === 'SENSOR' ? 'Kembali ke sensor Wokwi…' : `Mengatur ${l.toLowerCase()}…`,
-      ),
-    [command],
+      );
+    },
+    [command, say],
   );
 
   const setManualOff = useCallback(
@@ -166,7 +194,7 @@ export function useStreetLight(prefix: string) {
   );
 
   return useMemo(
-    () => ({ conn, tele, deviceOnline, ageSec, log, feedback, busy, setLight, setManualOff, clearLog: () => setLog([]) }),
-    [conn, tele, deviceOnline, ageSec, log, feedback, busy, setLight, setManualOff],
+    () => ({ conn, connErr, tele, deviceOnline, ageSec, log, feedback, busy, setLight, setManualOff, clearLog: () => setLog([]) }),
+    [conn, connErr, tele, deviceOnline, ageSec, log, feedback, busy, setLight, setManualOff],
   );
 }

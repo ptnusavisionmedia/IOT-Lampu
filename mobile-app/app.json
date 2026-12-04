@@ -30,13 +30,13 @@
     "updates": {
       "fallbackToCacheTimeout": 0,
       "checkAutomatically": "ON_LOAD",
-      "url": "https://u.expo.dev/d8ae623a-ad9b-4951-8cc6-bcded8189d64"
+      "url": "https://u.expo.dev/8a03d148-37a6-4c03-85cc-b29c14524f88"
     },
     "extra": {
       "eas": {
-        "projectId": "d8ae623a-ad9b-4951-8cc6-bcded8189d64"
+        "projectId": "8a03d148-37a6-4c03-85cc-b29c14524f88"
       }
     },
-    "owner": "nusaaplikasi"
+    "owner": "smartglobalnusantara"
   }
 }

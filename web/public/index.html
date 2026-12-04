@@ -92,6 +92,12 @@
   .link{all:unset;cursor:pointer;color:var(--ink2);font-size:13px;text-decoration:underline;text-underline-offset:3px}
   .link:disabled{opacity:.4;cursor:not-allowed}
   footer{margin-top:8px;font-size:12px;color:var(--ink2)}
+  .diag{border:1px solid var(--warn);background:var(--panel);padding:12px 14px;margin-bottom:20px;font-size:13.5px}
+  .diag[hidden]{display:none}
+  .diag h2{color:var(--warn);margin-bottom:6px}
+  .diag ol{margin:6px 0 0;padding-left:20px;color:var(--ink2)}
+  .diag li{margin:2px 0}
+  .diag .state{font:500 12.5px var(--mono);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -155,6 +161,16 @@
     </div>
 
     <div>
+      <div class="diag" id="diag" hidden>
+        <h2>Belum ada data dari ESP32</h2>
+        <div class="state" id="diagState"></div>
+        <ol>
+          <li>Di Wokwi tekan <b>Start</b> (segitiga hijau).</li>
+          <li>Serial Monitor harus menampilkan <span style="font-family:var(--mono)">WiFi=OK</span> dan <span style="font-family:var(--mono)">MQTT=OK</span>.</li>
+          <li>Biarkan tab Wokwi terbuka <b>di depan</b>; di tab tersembunyi simulasi berhenti.</li>
+          <li>Topik di bawah harus sama dengan <span style="font-family:var(--mono)">TOPIC_PREFIX</span> di sketch.</li>
+        </ol>
+      </div>
       <section>
         <h2>Kondisi cahaya</h2>
         <div class="seg" role="group" aria-label="Kondisi cahaya">
@@ -206,14 +222,25 @@
       </section>
     </div>
   </main>
-  <footer>Broker publik HiveMQ (wss, port 8884) · topik <span style="font-family:var(--mono)" id="pfx"></span> · hanya untuk demo</footer>
+  <footer>Broker publik HiveMQ (wss, port 8884) · topik <span style="font-family:var(--mono)" id="pfx"></span> · <button class="link" id="chTopic" style="font-size:12px">ubah topik</button> · hanya untuk demo</footer>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
-const P = "sekolah/siraj/streetlight/01";
+const DEFAULT_P = "sekolah/siraj/streetlight/01";
+const okTopic = s => /^[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+){0,6}$/.test(s || "");   // tanpa wildcard # dan +
+let saved = ""; try { saved = localStorage.getItem("topic") || ""; } catch {}
+const fromUrl = new URLSearchParams(location.search).get("topic");
+const P = okTopic(fromUrl) ? fromUrl : okTopic(saved) ? saved : DEFAULT_P;
 const $ = id => document.getElementById(id);
 $("pfx").textContent = P;
+$("chTopic").onclick = () => {
+  const v = (prompt("Awalan topik MQTT (harus sama dengan TOPIC_PREFIX di sketch):", P) || "").trim().replace(/^\/+|\/+$/g, "");
+  if (!v) return;
+  if (!okTopic(v)) return alert("Topik hanya boleh huruf, angka, _ - dan pemisah /.");
+  try { v === DEFAULT_P ? localStorage.removeItem("topic") : localStorage.setItem("topic", v); } catch {}
+  location.href = location.pathname + (v === DEFAULT_P ? "" : "?topic=" + encodeURIComponent(v));
+};
 
 let S = null, last = 0, night = false, waiter = null, stTimer = null, events = [];
 const STALE = 6000;
@@ -238,7 +265,7 @@ c.on("message", (t, b, pkt) => {
 
 function status(text, kind) {
   const s = $("status"); s.textContent = text; s.className = "status" + (kind ? " " + kind : "");
-  clearTimeout(stTimer); if (kind) stTimer = setTimeout(() => { s.textContent = ""; s.className = "status"; }, 4000);
+  clearTimeout(stTimer); if (kind) stTimer = setTimeout(() => { s.textContent = ""; s.className = "status"; }, kind === "err" ? 9000 : 4000);
 }
 const live = () => S && Date.now() - last < STALE;
 
@@ -250,10 +277,14 @@ function command(sends, check, label) {
   status(label + "…");
   waiter = { check, timer: setTimeout(() => { waiter = null; status("Tidak ada balasan dari ESP32. Pastikan tab Wokwi terbuka di depan.", "err"); }, 6000) };
 }
-const setLight = l => command(
-  [["/cmd/mode", { mode: "AUTO" }], ["/cmd/light", { light: l }]],
-  t => t.mode === "AUTO" && t.sim === l,
-  l === "SENSOR" ? "Kembali ke sensor Wokwi" : "Mengatur " + l.toLowerCase());
+const setLight = l => {
+  // Sketch lama tidak mengirim field "sim" dan tidak mengenal topik cmd/light.
+  if (live() && S.sim === undefined) return status("Sketch di Wokwi masih versi lama (tanpa cmd/light). Tempel sketch.ino terbaru di Wokwi lalu Start ulang.", "err");
+  command(
+    [["/cmd/mode", { mode: "AUTO" }], ["/cmd/light", { light: l }]],
+    t => t.mode === "AUTO" && t.sim === l,
+    l === "SENSOR" ? "Kembali ke sensor Wokwi" : "Mengatur " + l.toLowerCase());
+};
 $("bSiang").onclick = () => setLight("SIANG");
 $("bMalam").onclick = () => setLight("MALAM");
 $("bSensor").onclick = () => setLight("SENSOR");
@@ -270,6 +301,10 @@ function render() {
   $("conn").textContent = !c.connected ? "broker terputus" : ok ? "wokwi tersambung" : "menunggu wokwi";
   ["bSiang", "bMalam", "bSensor", "bOff"].forEach(id => $(id).disabled = !ok);
   sc.classList.toggle("idle", !ok);
+  $("diag").hidden = ok;
+  $("diagState").textContent = !c.connected ? "Broker: terputus (cek internet)"
+    : last ? "Broker: tersambung · data terakhir " + Math.round((Date.now() - last) / 1000) + " dtk lalu (kedaluwarsa)"
+    : "Broker: tersambung · belum ada data dari ESP32";
   if (!ok || !S) {
     sc.classList.remove("lit"); $("lampTxt").textContent = "Lampu —"; $("timeTxt").textContent = "—";
     ["adc","mode","cmd","out","alarm","thr"].forEach(i => { $(i).textContent = "—"; $(i).className = ""; });
