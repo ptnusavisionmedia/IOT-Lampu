@@ -2,7 +2,7 @@
   "expo": {
     "name": "Smart Street Lighting",
     "slug": "smart-street-lighting",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -37,6 +37,9 @@
         "projectId": "8a03d148-37a6-4c03-85cc-b29c14524f88"
       }
     },
-    "owner": "smartglobalnusantara"
+    "owner": "smartglobalnusantara",
+    "plugins": [
+      "expo-status-bar"
+    ]
   }
 }
