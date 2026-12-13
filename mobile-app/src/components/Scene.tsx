@@ -21,16 +21,21 @@ function useReduceMotion() {
   return reduce;
 }
 
-// Nilai 0..1 yang bergerak halus mengikuti status
-function useFade(on: boolean, duration: number) {
+// Nilai 0..1 yang bergerak halus menuju status (kecepatan tetap, bisa dibalik di tengah jalan)
+function useRamp(on: boolean, duration: number, delay?: () => number) {
   const v = useRef(new Animated.Value(on ? 1 : 0)).current;
   useEffect(() => {
-    const a = Animated.timing(v, { toValue: on ? 1 : 0, duration, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: native });
+    const a = Animated.timing(v, { toValue: on ? 1 : 0, duration, easing: Easing.inOut(Easing.sin), delay: delay?.() ?? 0, useNativeDriver: native });
     a.start();
     return () => a.stop();
+    // delay sengaja hanya dibaca saat status berubah
   }, [on, duration, v]);
   return v;
 }
+
+// tabel kunci dari sceneArt -> interpolasi
+const INPUT = art.K.night.map((_, i, a) => i / (a.length - 1));
+const curve = (v: Animated.Value, out: number[], k = 1) => v.interpolate({ inputRange: INPUT, outputRange: out.map((o) => o * k) });
 
 // Nilai 0..1 yang berulang terus (awan, bintang, napas cahaya)
 function useLoop(duration: number, pingPong: boolean, off: boolean) {
@@ -52,16 +57,29 @@ function useLoop(duration: number, pingPong: boolean, off: boolean) {
 export default function Scene({ night, lit, idle, border, panel }: Props) {
   const [width, setWidth] = useState(0);
   const reduce = useReduceMotion();
-  const n = useFade(night, 1800);
-  const l = useFade(lit, 900);
+  // saat senja, lampu baru menyala setelah langit cukup gelap
+  const prevNight = useRef(night);
+  const nightAt = useRef(0);
+  useEffect(() => {
+    if (prevNight.current === night) return;
+    prevNight.current = night;
+    nightAt.current = night ? Date.now() : 0;
+  }, [night]);
+  const p = useRamp(night, reduce ? 0 : art.SKY_MS);
+  const q = useRamp(lit, reduce ? 0 : lit ? art.LAMP_MS : 900, () =>
+    lit && night && !reduce ? Math.max(0, nightAt.current + art.SKY_MS * 0.5 - Date.now()) : 0
+  );
   const drift = useLoop(110000, false, reduce);
   const twinkleA = useLoop(3600, true, reduce);
   const twinkleB = useLoop(5200, true, reduce);
   const breathe = useLoop(4500, true, reduce);
+  const float = useLoop(9000, true, reduce);
   const k = width / W; // satuan gambar -> piksel layar
 
   const full = StyleSheet.absoluteFill;
-  const day = n.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
+  const warm = q.interpolate({ inputRange: art.WARM[0], outputRange: art.WARM[1] });
+  const move = (x: number[], y: number[]) => [{ translateX: curve(p, x, k) }, { translateY: curve(p, y, k) }];
+  const slide = [{ translateX: Animated.multiply(drift, -width) }];
 
   return (
     <View style={[styles.box, { borderColor: border, backgroundColor: panel }]}>
@@ -75,8 +93,13 @@ export default function Scene({ night, lit, idle, border, panel }: Props) {
         <View style={full}>
           <Layer xml={art.skyDay} />
         </View>
-        <Animated.View style={[full, { opacity: n }]}>
+        <Animated.View style={[full, { opacity: curve(p, art.K.night) }]}>
           <Layer xml={art.skyNight} />
+        </Animated.View>
+        <Animated.View style={[full, { opacity: curve(p, art.K.dusk) }]}>
+          <Layer xml={art.skyDusk} />
+        </Animated.View>
+        <Animated.View style={[full, { opacity: curve(p, art.K.stars) }]}>
           <Animated.View style={[full, { opacity: twinkleA.interpolate({ inputRange: [0, 1], outputRange: [1, 0.35] }) }]}>
             <Layer xml={art.starsA} />
           </Animated.View>
@@ -84,28 +107,52 @@ export default function Scene({ night, lit, idle, border, panel }: Props) {
             <Layer xml={art.starsB} />
           </Animated.View>
         </Animated.View>
-        <Animated.View style={[full, { opacity: day, transform: [{ translateY: Animated.multiply(n, 120 * k) }] }]}>
+        <Animated.View style={[full, { opacity: curve(p, art.K.sunO), transform: move(art.K.sunX, art.K.sunY) }]}>
           <Layer xml={art.sun} />
+          <Animated.View style={[full, { opacity: curve(p, art.K.sunsetO) }]}>
+            <Layer xml={art.sunSet} />
+          </Animated.View>
         </Animated.View>
-        <Animated.View style={[full, { opacity: n, transform: [{ translateY: Animated.multiply(day, 90 * k) }] }]}>
+        <Animated.View style={[full, { opacity: curve(p, art.K.moonO), transform: move(art.K.moonX, art.K.moonY) }]}>
           <Layer xml={art.moon} />
         </Animated.View>
-        <Animated.View style={[full, { opacity: n.interpolate({ inputRange: [0, 1], outputRange: [1, 0.1] }) }]}>
-          <Animated.View style={[styles.wide, { transform: [{ translateX: Animated.multiply(drift, -width) }] }]}>
+        <Animated.View style={[full, { opacity: curve(p, art.K.clouds) }]}>
+          <Animated.View style={[styles.wide, { transform: slide }]}>
             <Layer xml={art.clouds} />
+          </Animated.View>
+        </Animated.View>
+        <Animated.View style={[full, { opacity: curve(p, art.K.dusk) }]}>
+          <Animated.View style={[styles.wide, { transform: slide }]}>
+            <Layer xml={art.cloudsDusk} />
           </Animated.View>
         </Animated.View>
         <View style={full}>
           <Layer xml={art.frontDay} />
         </View>
-        <Animated.View style={[full, { opacity: n }]}>
+        <Animated.View style={[full, { opacity: curve(p, art.K.front) }]}>
           <Layer xml={art.frontNight} />
         </Animated.View>
-        <Animated.View style={[full, { opacity: l }]}>
-          <Animated.View style={[full, { opacity: breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 0.86] }) }]}>
-            <Layer xml={art.beam} />
+        <Animated.View style={[full, { opacity: curve(p, art.K.duskFront) }]}>
+          <Layer xml={art.frontDusk} />
+        </Animated.View>
+        <Animated.View style={[full, { opacity: curve(p, art.K.winA) }]}>
+          <Layer xml={art.winA} />
+        </Animated.View>
+        <Animated.View style={[full, { opacity: curve(p, art.K.winB) }]}>
+          <Layer xml={art.winB} />
+        </Animated.View>
+        <Animated.View style={[full, { opacity: warm }]}>
+          <Animated.View style={[full, { opacity: curve(p, art.K.beamDay) }]}>
+            <Animated.View style={[full, { opacity: breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 0.92] }) }]}>
+              <Layer xml={art.beam} />
+            </Animated.View>
+            <Animated.View style={[full, { transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [-5 * k, 7 * k] }) }] }]}>
+              <Layer xml={art.dust} />
+            </Animated.View>
           </Animated.View>
-          <Layer xml={art.glow} />
+          <Animated.View style={[full, { opacity: curve(p, art.K.night).interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }]}>
+            <Layer xml={art.glow} />
+          </Animated.View>
         </Animated.View>
         {idle && <View style={[full, { backgroundColor: panel, opacity: 0.55 }]} />}
       </View>
