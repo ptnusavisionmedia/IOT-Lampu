@@ -69,7 +69,8 @@ export default function Scene({ night, lit, idle, border, panel }: Props) {
   const q = useRamp(lit, reduce ? 0 : lit ? art.LAMP_MS : 900, () =>
     lit && night && !reduce ? Math.max(0, nightAt.current + art.SKY_MS * 0.5 - Date.now()) : 0
   );
-  const drift = useLoop(110000, false, reduce);
+  const drift = useLoop(36000, false, reduce);
+  const driftFar = useLoop(70000, false, reduce);
   const twinkleA = useLoop(3600, true, reduce);
   const twinkleB = useLoop(5200, true, reduce);
   const breathe = useLoop(4500, true, reduce);
@@ -80,6 +81,7 @@ export default function Scene({ night, lit, idle, border, panel }: Props) {
   const warm = q.interpolate({ inputRange: art.WARM[0], outputRange: art.WARM[1] });
   const move = (x: number[], y: number[]) => [{ translateX: curve(p, x, k) }, { translateY: curve(p, y, k) }];
   const slide = [{ translateX: Animated.multiply(drift, -width) }];
+  const slideFar = [{ translateX: Animated.multiply(driftFar, -width) }];
 
   return (
     <View style={[styles.box, { borderColor: border, backgroundColor: panel }]}>
@@ -117,11 +119,17 @@ export default function Scene({ night, lit, idle, border, panel }: Props) {
           <Layer xml={art.moon} />
         </Animated.View>
         <Animated.View style={[full, { opacity: curve(p, art.K.clouds) }]}>
+          <Animated.View style={[styles.wide, { transform: slideFar }]}>
+            <Layer xml={art.cloudsFar} />
+          </Animated.View>
           <Animated.View style={[styles.wide, { transform: slide }]}>
             <Layer xml={art.clouds} />
           </Animated.View>
         </Animated.View>
         <Animated.View style={[full, { opacity: curve(p, art.K.dusk) }]}>
+          <Animated.View style={[styles.wide, { transform: slideFar }]}>
+            <Layer xml={art.cloudsFarDusk} />
+          </Animated.View>
           <Animated.View style={[styles.wide, { transform: slide }]}>
             <Layer xml={art.cloudsDusk} />
           </Animated.View>
