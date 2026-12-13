@@ -113,4 +113,4 @@ Lihat `desain-sistem.md`. Dashboard hanya menampilkan **telemetry dari ESP32**, 
 - Pustaka MQTT `connect()` dapat memblokir beberapa detik saat jaringan bermasalah (dibatasi `setSocketTimeout(2)`); selama itu pembacaan LDR/tombol tertunda sejenak, tetapi tidak berhenti.
 
 ## Hosting web
-Web sudah di-hosting di EAS Hosting: <https://lampu-jalan-pintar.expo.app>. Sumbernya ada di `web/public/index.html`; panduan hosting dan koneksi ke Wokwi ada di `web/README.md`.
+Web sudah di-hosting di EAS Hosting: <https://smart-street-lighting.expo.app>. Sumbernya ada di `web/public/index.html`; panduan hosting dan koneksi ke Wokwi ada di `web/README.md`.

@@ -26,7 +26,7 @@ Bila belum ada data dari ESP32, halaman menampilkan kotak "Belum ada data dari E
 **Lokal:** klik dua kali `public/index.html` (perlu internet untuk pustaka MQTT dan broker).
 
 **Hosting (pilih salah satu):**
-- EAS Hosting (sudah dipakai: <https://lampu-jalan-pintar.expo.app>), dari folder `mobile-app`:
+- EAS Hosting (sudah dipakai: <https://smart-street-lighting.expo.app>), dari folder `mobile-app`:
   ```
   npx eas-cli deploy --prod --export-dir ../web/public
   ```
