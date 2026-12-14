@@ -82,6 +82,7 @@ function Home({ prefix, onPrefix }: { prefix: string; onPrefix: (p: string) => v
   const live = s.deviceOnline && !!t;
   const lit = live && !!t?.lamp_output;
   const off = live && t?.mode === 'MANUAL_OFF';
+  const broken = live && !!t?.fault_simulated;
   const disabled = !live || s.busy;
 
   const conn =
@@ -136,15 +137,22 @@ function Home({ prefix, onPrefix }: { prefix: string; onPrefix: (p: string) => v
 
         {/* Scene */}
         <View style={{ marginTop: 20 }}>
-          <Scene night={night} lit={lit} idle={!live} border={c.line} panel={c.panel} />
+          <Scene night={night} lit={lit} fault={broken} idle={!live} border={c.line} panel={c.panel} />
           <View style={st.cap}>
             <View style={st.lampState}>
-              <View style={[st.lampDot, lit && { backgroundColor: c.amber, borderColor: c.amber }]} />
-              <Text style={st.capTxt}>{!live ? 'Lampu —' : lit ? 'Lampu menyala' : off ? 'Lampu mati (manual)' : 'Lampu mati'}</Text>
+              <View style={[st.lampDot, lit && { backgroundColor: c.amber, borderColor: c.amber }, broken && { backgroundColor: c.bad, borderColor: c.bad }]} />
+              <Text style={st.capTxt}>{!live ? 'Lampu —' : lit ? 'Lampu menyala' : broken ? 'Lampu mati (gangguan)' : off ? 'Lampu mati (manual)' : 'Lampu mati'}</Text>
             </View>
             <Text style={[st.capTxt, { color: c.ink2 }]}>{live ? (night ? 'Malam' : 'Siang') : '—'}</Text>
           </View>
         </View>
+
+        {broken && (
+          <View style={st.alert} accessibilityRole="alert">
+            <Text style={st.alertH}>Gangguan terdeteksi!</Text>
+            <Text style={st.alertTxt}>Lampu dipaksa mati. Tekan tombol hijau PERBAIKI di Wokwi.</Text>
+          </View>
+        )}
 
         {/* Kondisi cahaya */}
         <Text style={st.h2}>Kondisi cahaya</Text>
@@ -198,6 +206,7 @@ function Home({ prefix, onPrefix }: { prefix: string; onPrefix: (p: string) => v
         {row('Mode', live && t ? MODE_LABEL[t.mode] ?? t.mode : '—')}
         {row('Perintah lampu', live && t ? (t.lamp_command ? 'ON' : 'OFF') : '—', live && t?.lamp_command ? c.amber : undefined)}
         {row('Output LED', live && t ? (t.lamp_output ? 'ON' : 'OFF') : '—', lit ? c.amber : undefined)}
+        {row('Gangguan', live && t ? (broken ? 'AKTIF' : 'tidak') : '—', broken ? c.bad : undefined)}
         {row('Alarm', live && t ? (t.alarm ? 'ALARM' : 'normal') : '—', live && t?.alarm ? c.bad : undefined)}
         {row('Ambang', t ? `ON ≥ ${t.threshold_on} · OFF ≤ ${t.threshold_off}` : '—')}
         {row('Data terakhir', s.ageSec === null ? '—' : `${s.ageSec} dtk lalu`, live ? undefined : c.warn)}
@@ -337,6 +346,9 @@ function makeStyles(c: Palette) {
     diagH: { color: c.warn, fontSize: 11, fontWeight: '600', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 6 },
     diagState: { color: c.ink, fontFamily: mono, fontSize: 12, fontWeight: '500', marginBottom: 6 },
     diagTxt: { color: c.ink2, fontSize: 13, lineHeight: 19 },
+    alert: { marginTop: 12, borderWidth: hair, borderColor: c.bad, backgroundColor: c.panel, padding: 12 },
+    alertH: { color: c.bad, fontSize: 14, fontWeight: '600', marginBottom: 2 },
+    alertTxt: { color: c.ink, fontSize: 13, lineHeight: 19 },
     conn: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingBottom: 2 },
     connTxt: { color: c.ink, fontFamily: mono, fontSize: 12, fontWeight: '500' },
     led: { width: 8, height: 8, borderRadius: 4 },

@@ -50,6 +50,10 @@
   @keyframes breathe{from{opacity:1}to{opacity:.92}}
   @keyframes dust{from{transform:translate(-3px,-5px)}to{transform:translate(3px,7px)}}
   @media (prefers-reduced-motion:reduce){ .l-drift,.tw,.l-breathe,.l-dust{animation:none} }
+  .scene.fault .lamp-dot{background:var(--bad);border-color:var(--bad)}
+  .alert{margin-top:12px;border:1px solid var(--bad);background:var(--panel);padding:12px 14px;font-size:13.5px}
+  .alert[hidden]{display:none}
+  .alert b{display:block;color:var(--bad);margin-bottom:2px}
   .scene-cap{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid var(--line);font:500 13px var(--mono)}
   .lamp-state{display:flex;align-items:center;gap:8px}
   .lamp-dot{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ink2)}
@@ -139,6 +143,7 @@
           <span class="tag" id="timeTxt">—</span>
         </div>
       </div>
+      <div class="alert" id="faultBox" role="alert" hidden><b>Gangguan terdeteksi!</b>Lampu dipaksa mati. Tekan tombol hijau <strong>PERBAIKI</strong> di Wokwi.</div>
     </div>
 
     <div>
@@ -191,6 +196,7 @@
           <dt>Mode</dt><dd id="mode">—</dd>
           <dt>Perintah lampu</dt><dd id="cmd">—</dd>
           <dt>Output LED</dt><dd id="out">—</dd>
+          <dt>Gangguan</dt><dd id="fault">—</dd>
           <dt>Alarm</dt><dd id="alarm">—</dd>
           <dt>Ambang</dt><dd id="thr">—</dd>
           <dt>Data terakhir</dt><dd id="age">—</dd>
@@ -287,17 +293,19 @@ function render() {
     : last ? "Broker: tersambung · data terakhir " + Math.round((Date.now() - last) / 1000) + " dtk lalu (kedaluwarsa)"
     : "Broker: tersambung · belum ada data dari ESP32";
   if (!ok || !S) {
-    sc.classList.remove("lit"); $("lampTxt").textContent = "Lampu —"; $("timeTxt").textContent = "—";
-    ["adc","mode","cmd","out","alarm","thr"].forEach(i => { $(i).textContent = "—"; $(i).className = ""; });
+    sc.classList.remove("lit", "fault"); $("faultBox").hidden = true; $("lampTxt").textContent = "Lampu —"; $("timeTxt").textContent = "—";
+    ["adc","mode","cmd","out","fault","alarm","thr"].forEach(i => { $(i).textContent = "—"; $(i).className = ""; });
     $("age").textContent = last ? Math.round((Date.now() - last) / 1000) + " dtk lalu" : "—";
     $("fill").style.width = "0";
     ["bSiang","bMalam","bSensor"].forEach(i => $(i).setAttribute("aria-pressed", "false"));
     $("bOff").setAttribute("aria-checked", "false");
     return;
   }
-  const lit = !!S.lamp_output, off = S.mode === "MANUAL_OFF";
+  const lit = !!S.lamp_output, off = S.mode === "MANUAL_OFF", broken = !!S.fault_simulated;
+  sc.classList.toggle("fault", broken); $("faultBox").hidden = !broken;
+  $("fault").textContent = broken ? "AKTIF" : "tidak"; $("fault").className = broken ? "bad" : "";
   sc.classList.toggle("night", night); sc.classList.toggle("lit", lit);
-  $("lampTxt").textContent = lit ? "Lampu menyala" : off ? "Lampu mati (manual)" : "Lampu mati";
+  $("lampTxt").textContent = lit ? "Lampu menyala" : broken ? "Lampu mati (gangguan)" : off ? "Lampu mati (manual)" : "Lampu mati";
   $("timeTxt").textContent = night ? "Malam" : "Siang";
   $("adc").textContent = S.adc;
   $("mode").textContent = { AUTO: "Otomatis", MANUAL_ON: "Manual ON", MANUAL_OFF: "Manual OFF" }[S.mode] || S.mode;
@@ -335,7 +343,7 @@ render();
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const at = (t, p) => { const x = p * (t.length - 1), i = Math.min(t.length - 2, Math.floor(x)); return t[i] + (t[i + 1] - t[i]) * (x - i); };
   const warm = v => { const [a, b] = WARM; let i = 0; while (i < a.length - 2 && v > a[i + 1]) i++; return b[i] + (b[i + 1] - b[i]) * (v - a[i]) / (a[i + 1] - a[i]); };
-  let p = 0, q = 0, prev = 0, raf = 0;
+  let p = 0, q = 0, prev = 0, raf = 0, wasFault = false, glitchAt = 0, glitch = null;
   const op = (k, v) => el[k].setAttribute("opacity", v.toFixed(3));
   function draw() {
     op("skyNight", at(K.night, p)); op("skyDusk", at(K.dusk, p)); op("stars", at(K.stars, p));
@@ -346,7 +354,7 @@ render();
     op("clouds", at(K.clouds, p)); op("cloudsDusk", at(K.dusk, p));
     op("frontNight", at(K.front, p)); op("frontDusk", at(K.duskFront, p));
     op("winA", at(K.winA, p)); op("winB", at(K.winB, p));
-    const w = warm(q);
+    const w = glitch === null ? warm(q) : glitch;
     op("beam", w * at(K.beamDay, p)); op("glow", Math.min(1, w * 1.15) * (0.55 + 0.45 * at(K.night, p)));
   }
   function step(now) {
@@ -356,8 +364,18 @@ render();
     const qT = sc.classList.contains("lit") && (!night || p > 0.5) ? 1 : 0;
     const move = (v, t, ms) => still.matches ? t : t > v ? Math.min(t, v + dt / ms) : Math.max(t, v - dt / ms);
     p = move(p, pT, 4200); q = move(q, qT, qT ? 1600 : 900);
+    // gangguan: lampu berkedip sebentar lalu mati, sama seperti di Wokwi
+    const fault = sc.classList.contains("fault");
+    if (fault && !wasFault && q > 0.3 && !still.matches) glitchAt = now;
+    wasFault = fault;
+    glitch = null;
+    if (glitchAt) {
+      const t = now - glitchAt;
+      if (fault && t < 900) glitch = Math.floor(t / 90) % 2 ? 0.95 : 0.06;
+      else { glitchAt = 0; if (fault) q = 0; }
+    }
     draw();
-    if (p !== pT || q !== qT || (sc.classList.contains("lit") && !qT)) raf = requestAnimationFrame(step);
+    if (glitchAt || p !== pT || q !== qT || (sc.classList.contains("lit") && !qT)) raf = requestAnimationFrame(step);
     else { raf = 0; prev = 0; }
   }
   const wake = () => { if (!raf) raf = requestAnimationFrame(step); };

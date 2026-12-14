@@ -3,7 +3,7 @@ import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 
 import { SvgXml } from 'react-native-svg';
 import * as art from './sceneArt';
 
-type Props = { night: boolean; lit: boolean; idle: boolean; border: string; panel: string };
+type Props = { night: boolean; lit: boolean; fault: boolean; idle: boolean; border: string; panel: string };
 
 const W = 480;
 const H = 330;
@@ -54,7 +54,7 @@ function useLoop(duration: number, pingPong: boolean, off: boolean) {
   return v;
 }
 
-export default function Scene({ night, lit, idle, border, panel }: Props) {
+export default function Scene({ night, lit, fault, idle, border, panel }: Props) {
   const [width, setWidth] = useState(0);
   const reduce = useReduceMotion();
   // saat senja, lampu baru menyala setelah langit cukup gelap
@@ -69,6 +69,27 @@ export default function Scene({ night, lit, idle, border, panel }: Props) {
   const q = useRamp(lit, reduce ? 0 : lit ? art.LAMP_MS : 900, () =>
     lit && night && !reduce ? Math.max(0, nightAt.current + art.SKY_MS * 0.5 - Date.now()) : 0
   );
+  // gangguan: lampu berkedip sebentar lalu mati, sama seperti di Wokwi
+  const glitch = useRef(new Animated.Value(0)).current;
+  const wasLit = useRef(lit);
+  useEffect(() => {
+    if (fault && wasLit.current && !reduce) {
+      q.setValue(0);
+      const blink = (toValue: number) => Animated.timing(glitch, { toValue, duration: 0, delay: 90, useNativeDriver: native });
+      glitch.setValue(0.06);
+      const a = Animated.sequence([0.95, 0.06, 0.95, 0.06, 0.95, 0.06, 0.95, 0.06, 0.95, 0].map(blink));
+      a.start();
+      wasLit.current = lit;
+      return () => {
+        a.stop();
+        glitch.setValue(0);
+      };
+    }
+    wasLit.current = lit;
+  }, [fault, reduce]);
+  useEffect(() => {
+    if (!fault) wasLit.current = lit;
+  }, [lit, fault]);
   const drift = useLoop(36000, false, reduce);
   const driftFar = useLoop(70000, false, reduce);
   const twinkleA = useLoop(3600, true, reduce);
@@ -149,7 +170,7 @@ export default function Scene({ night, lit, idle, border, panel }: Props) {
         <Animated.View style={[full, { opacity: curve(p, art.K.winB) }]}>
           <Layer xml={art.winB} />
         </Animated.View>
-        <Animated.View style={[full, { opacity: warm }]}>
+        <Animated.View style={[full, { opacity: Animated.add(warm, glitch) }]}>
           <Animated.View style={[full, { opacity: curve(p, art.K.beamDay) }]}>
             <Animated.View style={[full, { opacity: breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 0.92] }) }]}>
               <Layer xml={art.beam} />
