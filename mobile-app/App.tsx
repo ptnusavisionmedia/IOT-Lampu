@@ -17,6 +17,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Scene from './src/components/Scene';
+import { useAutoUpdate } from './src/useAutoUpdate';
 import { useStreetLight } from './src/useStreetLight';
 import { DEFAULT_PREFIX, Palette, mono, useTheme } from './src/theme';
 
@@ -33,6 +34,7 @@ function tap() {
 export default function App() {
   const c = useTheme();
   const [prefix, setPrefix] = useState<string | null>(null);
+  useAutoUpdate();
 
   useEffect(() => {
     AsyncStorage.getItem(STORE_KEY)

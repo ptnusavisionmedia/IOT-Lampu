@@ -41,7 +41,7 @@ Paket gratis Expo membatasi jumlah build Android per bulan. Bila jatah habis, bu
 ```
 npx eas-cli update --channel preview --environment preview --message "ringkasan perubahan"
 ```
-Aplikasi di HP mengunduh update saat dibuka, lalu dipakai pada pembukaan berikutnya (atau setelah ditutup dan dibuka lagi). Batasannya: OTA hanya untuk kode JS dan aset. Bila Anda menambah pustaka native, mengubah izin/ikon/`app.json` native, atau menaikkan `version`, build APK harus diulang. Update hanya sampai ke APK dengan `version` yang sama (`runtimeVersion` mengikuti versi aplikasi).
+Aplikasi di HP mengecek update saat dibuka dan saat kembali ke layar depan, lalu langsung memuat ulang dengan versi baru (`src/useAutoUpdate.ts`). Batasannya: OTA hanya untuk kode JS dan aset. Bila Anda menambah pustaka native, mengubah izin/ikon/`app.json` native, atau menaikkan `version`, build APK harus diulang. Update hanya sampai ke APK dengan `version` yang sama (`runtimeVersion` mengikuti versi aplikasi).
 
 ## Catatan
 - Aplikasi memakai broker publik `broker.hivemq.com` lewat WebSocket aman (port 8884). HP butuh internet. Broker publik tidak privat: jangan kirim data rahasia.
