@@ -137,7 +137,7 @@ function Home({ prefix, onPrefix }: { prefix: string; onPrefix: (p: string) => v
 
         {/* Scene */}
         <View style={{ marginTop: 20 }}>
-          <Scene night={night} lit={lit} fault={broken} idle={!live} border={c.line} panel={c.panel} />
+          <Scene night={night} lit={lit} fault={broken} border={c.line} panel={c.panel} />
           <View style={st.cap}>
             <View style={st.lampState}>
               <View style={[st.lampDot, lit && { backgroundColor: c.amber, borderColor: c.amber }, broken && { backgroundColor: c.bad, borderColor: c.bad }]} />

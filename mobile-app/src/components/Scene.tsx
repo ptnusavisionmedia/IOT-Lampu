@@ -3,7 +3,7 @@ import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 
 import { SvgXml } from 'react-native-svg';
 import * as art from './sceneArt';
 
-type Props = { night: boolean; lit: boolean; fault: boolean; idle: boolean; border: string; panel: string };
+type Props = { night: boolean; lit: boolean; fault: boolean; border: string; panel: string };
 
 const W = 480;
 const H = 330;
@@ -54,7 +54,7 @@ function useLoop(duration: number, pingPong: boolean, off: boolean) {
   return v;
 }
 
-export default function Scene({ night, lit, fault, idle, border, panel }: Props) {
+export default function Scene({ night, lit, fault, border, panel }: Props) {
   const [width, setWidth] = useState(0);
   const reduce = useReduceMotion();
   // saat senja, lampu baru menyala setelah langit cukup gelap
@@ -183,7 +183,6 @@ export default function Scene({ night, lit, fault, idle, border, panel }: Props)
             <Layer xml={art.glow} />
           </Animated.View>
         </Animated.View>
-        {idle && <View style={[full, { backgroundColor: panel, opacity: 0.55 }]} />}
       </View>
     </View>
   );
