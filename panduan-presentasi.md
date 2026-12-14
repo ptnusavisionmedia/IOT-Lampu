@@ -25,10 +25,10 @@
 1. **Terang** — "Lux saya buat terang. ADC rendah, perintah OFF, LED mati. Dashboard menunjukkan hal yang sama dan nomor sampel sama dengan Serial Monitor."
 2. **Gelap** — "Saya geser ke gelap. ADC melewati 2500, perintah ON, LED menyala."
 3. **Hysteresis** — "Saya naikkan sedikit cahaya sampai ADC sekitar 2000, antara 1800 dan 2500. Lampu tetap ON, tidak berkedip. Itu gunanya hysteresis."
-4. **Kontrol manual** — "Tekan tombol MODE: MANUAL ON, lalu MANUAL OFF. Dari dashboard juga bisa. Status baru tampil setelah ESP32 mengonfirmasi lewat telemetry."
+4. **Kontrol manual** — "Dari dashboard pilih MANUAL ON, lalu MANUAL OFF. Status baru tampil setelah ESP32 mengonfirmasi lewat telemetry."
 5. **Gangguan** — "Saya buat perintah ON lalu tekan tombol GANGGUAN. LED dipaksa mati. Setelah 3 detik alarm menyala."
 6. **Telegram** — "Notifikasi alarm masuk satu kali, tidak setiap telemetry."
-7. **Pemulihan** — "Tekan GANGGUAN lagi. LED menyala, alarm padam, Telegram mengirim pesan pulih."
+7. **Pemulihan** — "Tekan tombol hijau PERBAIKI. LED menyala, alarm padam, Telegram mengirim pesan pulih."
 
 ## Pertanyaan guru dan jawaban sederhana
 

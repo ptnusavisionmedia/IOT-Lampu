@@ -20,7 +20,7 @@
 | `mode` | status | `AUTO` / `MANUAL_ON` / `MANUAL_OFF` |
 | `lamp_command` | logika | Perintah lampu hasil kontrol (ON/OFF) |
 | `lamp_output` | output | Keadaan pin LED (simulasi). Bukan bukti lampu fisik menyala. |
-| `fault_simulated` | input | Tombol gangguan: memaksa LED OFF |
+| `fault_simulated` | input | Tombol GANGGUAN memaksa LED OFF; tombol PERBAIKI memulihkan |
 | `alarm` | status | `lamp_command` ON tetapi `lamp_output` OFF ≥ 3 detik |
 | `threshold_on` / `threshold_off` | konfigurasi | Ambang hysteresis (awal 2500 / 1800) |
 | `seq` | identitas | Nomor sampel; sama di Serial Monitor dan dashboard |
@@ -48,7 +48,7 @@
 
 ```
  [LDR] --ADC(GPIO34)--+
- [Tombol MODE](GPIO18)--+--> [ESP32: kontrol lokal + hysteresis] --GPIO23--> [R220] --> [LED lampu jalan]
+ [Tombol PERBAIKI](GPIO18)--+--> [ESP32: kontrol lokal + hysteresis] --GPIO23--> [R220] --> [LED lampu jalan]
  [Tombol GANGGUAN](GPIO19)-+            |   ^
                                         |   | cmd/mode, cmd/threshold (JSON)
                           telemetry,    v   |
@@ -68,7 +68,7 @@
 | LDR modul | VCC / GND | 3V3 / GND | |
 | LED | A (anoda) | GPIO23 lewat R 220 Ω | |
 | LED | C (katoda) | GND | |
-| Tombol MODE | 1.l / 2.l | GPIO18 / GND | `INPUT_PULLUP`, aktif LOW |
+| Tombol PERBAIKI | 1.l / 2.l | GPIO18 / GND | `INPUT_PULLUP`, aktif LOW |
 | Tombol GANGGUAN | 1.l / 2.l | GPIO19 / GND | `INPUT_PULLUP`, aktif LOW |
 
 ## 6. Topik MQTT

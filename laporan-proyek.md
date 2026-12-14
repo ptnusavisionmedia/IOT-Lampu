@@ -33,7 +33,7 @@ Lihat `desain-sistem.md` (diagram blok, kebutuhan, aturan kontrol). Ringkasan: E
 |---|---|
 | LDR AO | 34 |
 | LED (via 220 Ω) | 23 |
-| Tombol MODE | 18 |
+| Tombol PERBAIKI | 18 |
 | Tombol GANGGUAN | 19 |
 
 ## 8. Komunikasi MQTT dan Payload JSON

@@ -7,7 +7,7 @@
     { "type": "wokwi-photoresistor-sensor", "id": "ldr1", "top": 30, "left": -230, "attrs": {} },
     { "type": "wokwi-resistor", "id": "r1", "top": 40, "left": 230, "rotate": 90, "attrs": { "value": "220" } },
     { "type": "wokwi-led", "id": "led1", "top": 130, "left": 242, "attrs": { "color": "yellow", "label": "Lampu Jalan" } },
-    { "type": "wokwi-pushbutton", "id": "btn_mode", "top": 230, "left": 200, "attrs": { "color": "green", "label": "MODE", "key": "m" } },
+    { "type": "wokwi-pushbutton", "id": "btn_mode", "top": 230, "left": 200, "attrs": { "color": "green", "label": "PERBAIKI", "key": "p" } },
     { "type": "wokwi-pushbutton", "id": "btn_fault", "top": 300, "left": 200, "attrs": { "color": "red", "label": "GANGGUAN", "key": "g" } }
   ],
   "connections": [

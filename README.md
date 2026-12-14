@@ -28,9 +28,9 @@ Lampu jalan pintar simulasi: LED menyala saat gelap (hysteresis), bisa dikontrol
 
 **Kalibrasi (wajib):** geser lux dari terang ke gelap, catat ADC di Serial Monitor. Di rangkaian ini ADC tinggi = gelap. Jika ternyata terbalik, ubah `LDR_INVERTED` menjadi `true`. Sesuaikan ambang bila perlu (lewat dashboard atau `DEFAULT_THR_*`).
 
-**Catatan hasil uji di Wokwi:** diagram memakai board `board-esp32-devkit-c-v4` (bawaan proyek ESP32 baru; pin ditulis `esp:34`, `esp:23`, dst.). Di Wokwi, pustaka `ArduinoJson` harus terpasang lewat Library Manager (isi `libraries.txt` saja tidak cukup bila tab Library Manager belum menambahkannya). Kompilasi pertama bisa antre 20–40 detik. Tombol bisa juga ditekan dengan papan ketik: **M** = MODE, **G** = GANGGUAN (atribut `key`, aktif setelah simulasi dimulai ulang). Tekan tombol di layar cukup beberapa ratus milidetik; klik yang terlalu singkat (< 50 ms) sengaja diabaikan oleh debounce.
+**Catatan hasil uji di Wokwi:** diagram memakai board `board-esp32-devkit-c-v4` (bawaan proyek ESP32 baru; pin ditulis `esp:34`, `esp:23`, dst.). Di Wokwi, pustaka `ArduinoJson` harus terpasang lewat Library Manager (isi `libraries.txt` saja tidak cukup bila tab Library Manager belum menambahkannya). Kompilasi pertama bisa antre 20–40 detik. Tombol bisa juga ditekan dengan papan ketik: **P** = PERBAIKI, **G** = GANGGUAN (atribut `key`, aktif setelah simulasi dimulai ulang). Tekan tombol di layar cukup beberapa ratus milidetik; klik yang terlalu singkat (< 50 ms) sengaja diabaikan oleh debounce.
 
-**Tombol:** MODE (hijau) = AUTO → MANUAL ON → MANUAL OFF → AUTO. GANGGUAN (merah) = nyala/matikan simulasi lampu gagal. Ketik `d` di Serial Monitor untuk menguji MQTT putus ±20 detik.
+**Tombol:** GANGGUAN (merah) = lampu berkedip lalu mati (simulasi gagal). PERBAIKI (hijau) = memperbaiki gangguan. Mode AUTO/Manual diatur dari dashboard atau web. Ketik `d` di Serial Monitor untuk menguji MQTT putus ±20 detik.
 
 ### Tidak tersambung? (web / aplikasi tetap "menunggu wokwi")
 
@@ -68,7 +68,7 @@ Web dan aplikasi hanya membaca data yang dikirim ESP32 lewat broker, jadi cek be
 4. Salin `.env.example` menjadi `.env`, isi `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID`. `.env` sudah ada di `.gitignore`.
 5. Jalankan Node-RED dengan `.\jalankan-nodered.ps1` (memuat `.env` lalu menjalankan `node-red`). Tutup Node-RED yang berjalan sebelumnya.
 6. **Uji Telegram terpisah dulu:** di editor, klik tombol di node inject **TES Telegram**. Pesan tes harus muncul di Telegram, dan log dashboard menulis `[TELEGRAM] Terkirim`.
-7. Baru uji alarm: Wokwi jalan, mode MANUAL ON (atau gelap di AUTO), tekan tombol GANGGUAN, tunggu ±3 detik → pesan ALARM. Tekan lagi → pesan PULIH.
+7. Baru uji alarm: Wokwi jalan, mode MANUAL ON (atau gelap di AUTO), tekan tombol GANGGUAN, tunggu ±3 detik → pesan ALARM. Tekan tombol PERBAIKI → pesan PULIH.
 
 Kebijakan notifikasi: kirim hanya saat **alarm mulai** dan **pulih** (perubahan status). Pengingat tiap 60 detik hanya jika `TELEGRAM_REMINDER=true`. Status retained dari broker diabaikan saat Node-RED baru mulai. Perubahan ONLINE/OFFLINE ESP32 dikirim paling cepat sekali per 60 detik. Kirim hanya sekali, tanpa retry otomatis; kegagalan dicatat di log dashboard.
 

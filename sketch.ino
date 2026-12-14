@@ -1,7 +1,7 @@
 /*
   Smart Street Lighting - ESP32 (Wokwi)
   -------------------------------------
-  Input : LDR (GPIO34, ADC), tombol MODE (GPIO18), tombol GANGGUAN (GPIO19)
+  Input : LDR (GPIO34, ADC), tombol PERBAIKI (GPIO18, hijau), tombol GANGGUAN (GPIO19, merah)
   Output: LED lampu jalan (GPIO23 lewat resistor 220 ohm)
   Komunikasi: Wi-Fi Wokwi-GUEST -> MQTT (JSON) -> Node-RED -> Telegram
 
@@ -39,7 +39,7 @@ static const char *WILL_PAYLOAD = "{\"online\":false}";
 // Pin
 static const uint8_t PIN_LDR = 34;
 static const uint8_t PIN_LED = 23;
-static const uint8_t PIN_BTN_MODE = 18;
+static const uint8_t PIN_BTN_FIX = 18;
 static const uint8_t PIN_BTN_FAULT = 19;
 
 // Sensor dan kontrol
@@ -59,6 +59,8 @@ static const unsigned long WIFI_RETRY_MS = 10000;
 static const unsigned long MQTT_RETRY_MIN = 5000;
 static const unsigned long MQTT_RETRY_MAX = 30000;
 static const unsigned long TEST_DISCONNECT_MS = 20000;
+static const unsigned long GLITCH_MS = 900;       // lama lampu berkedip sebelum mati
+static const unsigned long GLITCH_BLINK_MS = 90;  // kecepatan kedip
 
 // ======================= STATE =======================
 enum Mode { MODE_AUTO, MODE_MANUAL_ON, MODE_MANUAL_OFF };
@@ -87,6 +89,8 @@ bool lampCommand = false;     // perintah logika (ON/OFF)
 bool lampOutput = false;      // keluaran pin LED (simulasi)
 bool faultSimulated = false;  // gangguan simulasi (tombol)
 bool alarmActive = false;     // perintah ON tetapi output OFF >= 3 detik
+bool glitching = false;       // lampu sedang berkedip karena gangguan
+unsigned long glitchStart = 0;
 
 bool mismatchTracking = false;
 unsigned long mismatchSince = 0;
@@ -95,7 +99,7 @@ unsigned long seq = 0;
 bool dirty = false;  // ada perubahan penting -> kirim sampel segera
 unsigned long lastSampleAt = 0;
 
-Button btnMode = { PIN_BTN_MODE, HIGH, HIGH, 0 };
+Button btnFix = { PIN_BTN_FIX, HIGH, HIGH, 0 };
 Button btnFault = { PIN_BTN_FAULT, HIGH, HIGH, 0 };
 
 WiFiClient wifiClient;
@@ -272,6 +276,41 @@ void updateControl() {
   }
 }
 
+// ======================= GANGGUAN =======================
+void startFault() {
+  if (faultSimulated) {
+    Serial.println("[GANGGUAN] sudah aktif; tekan tombol hijau PERBAIKI");
+    return;
+  }
+  faultSimulated = true;
+  glitching = lampOutput;  // kedip hanya bila lampu sedang menyala
+  glitchStart = millis();
+  dirty = true;
+  emitEvent("FAULT_TOGGLE", "GANGGUAN! lampu dipaksa mati");
+}
+
+void fixFault() {
+  if (!faultSimulated) {
+    Serial.println("[PERBAIKI] tidak ada gangguan");
+    return;
+  }
+  faultSimulated = false;
+  dirty = true;
+  emitEvent("FAULT_TOGGLE", "DIPERBAIKI: lampu kembali normal");
+}
+
+// Efek kedip hanya pada pin LED; status yang dikirim tetap "mati".
+void serviceGlitch() {
+  if (!glitching) return;
+  unsigned long t = millis() - glitchStart;
+  if (!faultSimulated || t >= GLITCH_MS) {
+    glitching = false;
+    digitalWrite(PIN_LED, lampOutput ? HIGH : LOW);
+    return;
+  }
+  digitalWrite(PIN_LED, (t / GLITCH_BLINK_MS) % 2 ? HIGH : LOW);
+}
+
 // ======================= MQTT =======================
 bool validThreshold(long on, long off, String &why) {
   if (on < ADC_MIN || on > ADC_MAX || off < ADC_MIN || off > ADC_MAX) {
@@ -405,7 +444,7 @@ void setup() {
   delay(200);
   pinMode(PIN_LED, OUTPUT);
   digitalWrite(PIN_LED, LOW);
-  pinMode(PIN_BTN_MODE, INPUT_PULLUP);
+  pinMode(PIN_BTN_FIX, INPUT_PULLUP);
   pinMode(PIN_BTN_FAULT, INPUT_PULLUP);
   analogSetPinAttenuation(PIN_LDR, ADC_11db);
 
@@ -448,17 +487,11 @@ void loop() {
 
   adcValue = readAdc();
 
-  if (buttonPressed(btnMode)) {
-    Mode next = (mode == MODE_AUTO) ? MODE_MANUAL_ON : (mode == MODE_MANUAL_ON) ? MODE_MANUAL_OFF : MODE_AUTO;
-    setMode(next, "tombol");
-  }
-  if (buttonPressed(btnFault)) {
-    faultSimulated = !faultSimulated;
-    dirty = true;
-    emitEvent("FAULT_TOGGLE", faultSimulated ? "gangguan simulasi AKTIF (LED dipaksa OFF)" : "gangguan simulasi dimatikan");
-  }
+  if (buttonPressed(btnFault)) startFault();  // merah
+  if (buttonPressed(btnFix)) fixFault();      // hijau
 
   updateControl();
+  serviceGlitch();
 
   unsigned long now = millis();
   if ((now - lastSampleAt) >= TELEMETRY_INTERVAL || (dirty && (now - lastSampleAt) >= MIN_EVENT_SAMPLE_GAP)) {
