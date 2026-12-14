@@ -34,6 +34,7 @@ static const char *T_EVENT = TOPIC_PREFIX "/event";
 static const char *T_CMD_MODE = TOPIC_PREFIX "/cmd/mode";
 static const char *T_CMD_THR = TOPIC_PREFIX "/cmd/threshold";
 static const char *T_CMD_LIGHT = TOPIC_PREFIX "/cmd/light";
+static const char *T_CMD_FIX = TOPIC_PREFIX "/cmd/fix";  // tombol Perbaiki di web/aplikasi
 static const char *WILL_PAYLOAD = "{\"online\":false}";
 
 // Pin
@@ -350,6 +351,9 @@ void onMqttMessage(char *topic, byte *payload, unsigned int length) {
     else if (strcmp(m, "MANUAL_ON") == 0) setMode(MODE_MANUAL_ON, "dashboard");
     else if (strcmp(m, "MANUAL_OFF") == 0) setMode(MODE_MANUAL_OFF, "dashboard");
     else emitEvent("BAD_MODE", String("mode tidak dikenal: ") + m);
+  } else if (strcmp(topic, T_CMD_FIX) == 0) {
+    if (doc["fix"] | false) fixFault();
+    else emitEvent("BAD_FIX", "field fix harus true");
   } else if (strcmp(topic, T_CMD_LIGHT) == 0) {
     const char *l = doc["light"] | "";
     if (strcmp(l, "SIANG") == 0) simAdc = 500;
@@ -388,6 +392,7 @@ void connectMqtt() {
     mqtt.subscribe(T_CMD_MODE, 0);  // subscribe ulang setiap kali tersambung
     mqtt.subscribe(T_CMD_THR, 0);
     mqtt.subscribe(T_CMD_LIGHT, 0);
+    mqtt.subscribe(T_CMD_FIX, 0);
     publishOnline();
     publishConfig();
     emitEvent("MQTT_CONNECTED", clientId);

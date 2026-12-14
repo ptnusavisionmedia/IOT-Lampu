@@ -53,6 +53,8 @@
   .alert{margin-top:12px;border:1px solid var(--bad);background:var(--panel);padding:12px 14px;font-size:13.5px}
   .alert[hidden]{display:none}
   .alert b{display:block;color:var(--bad);margin-bottom:2px}
+  .fix{all:unset;box-sizing:border-box;display:block;width:100%;margin-top:10px;padding:11px;text-align:center;cursor:pointer;background:var(--ok);color:#fff;font:600 14px var(--sans);border-radius:3px}
+  .fix:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
   .scene-cap{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid var(--line);font:500 13px var(--mono)}
   .lamp-state{display:flex;align-items:center;gap:8px}
   .lamp-dot{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ink2)}
@@ -142,7 +144,7 @@
           <span class="tag" id="timeTxt">—</span>
         </div>
       </div>
-      <div class="alert" id="faultBox" role="alert" hidden><b>Gangguan terdeteksi!</b>Lampu dipaksa mati. Tekan tombol hijau <strong>PERBAIKI</strong> di Wokwi.</div>
+      <div class="alert" id="faultBox" role="alert" hidden><b>Gangguan terdeteksi!</b>Lampu dipaksa mati. Tekan <strong>Perbaiki</strong> di bawah, atau tombol hijau di Wokwi.<button class="fix" id="bFix" type="button">Perbaiki lampu</button></div>
     </div>
 
     <div>
@@ -255,13 +257,13 @@ function status(text, kind) {
 }
 const live = () => S && Date.now() - last < STALE;
 
-function command(sends, check, label) {
+function command(sends, check, label, failText) {
   if (!c.connected) return status("Belum tersambung ke broker", "err");
   if (!live()) return status("Wokwi belum aktif. Jalankan simulasi.", "err");
   if (waiter) clearTimeout(waiter.timer);
   sends.forEach(([sub, body]) => c.publish(P + sub, JSON.stringify(body)));
   status(label + "…");
-  waiter = { check, timer: setTimeout(() => { waiter = null; status("Tidak ada balasan dari ESP32. Pastikan tab Wokwi terbuka di depan.", "err"); }, 6000) };
+  waiter = { check, timer: setTimeout(() => { waiter = null; status(failText || "Tidak ada balasan dari ESP32. Pastikan tab Wokwi terbuka di depan.", "err"); }, 6000) };
 }
 const setLight = l => {
   // Sketch lama tidak mengirim field "sim" dan tidak mengenal topik cmd/light.
@@ -271,6 +273,8 @@ const setLight = l => {
     t => t.mode === "AUTO" && t.sim === l,
     l === "SENSOR" ? "Kembali ke sensor Wokwi" : "Mengatur " + l.toLowerCase());
 };
+$("bFix").onclick = () => command([["/cmd/fix", { fix: true }]], t => !t.fault_simulated, "Memperbaiki lampu",
+  "ESP32 tidak membalas. Pastikan sketch.ino terbaru sudah ditempel di Wokwi dan tabnya terbuka di depan.");
 $("bSiang").onclick = () => setLight("SIANG");
 $("bMalam").onclick = () => setLight("MALAM");
 $("bSensor").onclick = () => setLight("SENSOR");

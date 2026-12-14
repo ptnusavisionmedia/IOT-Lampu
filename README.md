@@ -30,7 +30,7 @@ Lampu jalan pintar simulasi: LED menyala saat gelap (hysteresis), bisa dikontrol
 
 **Catatan hasil uji di Wokwi:** diagram memakai board `board-esp32-devkit-c-v4` (bawaan proyek ESP32 baru; pin ditulis `esp:34`, `esp:23`, dst.). Di Wokwi, pustaka `ArduinoJson` harus terpasang lewat Library Manager (isi `libraries.txt` saja tidak cukup bila tab Library Manager belum menambahkannya). Kompilasi pertama bisa antre 20–40 detik. Tombol bisa juga ditekan dengan papan ketik: **P** = PERBAIKI, **G** = GANGGUAN (atribut `key`, aktif setelah simulasi dimulai ulang). Tekan tombol di layar cukup beberapa ratus milidetik; klik yang terlalu singkat (< 50 ms) sengaja diabaikan oleh debounce.
 
-**Tombol:** GANGGUAN (merah) = lampu berkedip lalu mati (simulasi gagal). PERBAIKI (hijau) = memperbaiki gangguan. Mode AUTO/Manual diatur dari dashboard atau web. Ketik `d` di Serial Monitor untuk menguji MQTT putus ±20 detik.
+**Tombol:** GANGGUAN (merah) = lampu berkedip lalu mati (simulasi gagal). PERBAIKI (hijau) = memperbaiki gangguan; web dan aplikasi juga punya tombol **Perbaiki lampu** (topik `cmd/fix`). Mode AUTO/Manual diatur dari dashboard atau web. Ketik `d` di Serial Monitor untuk menguji MQTT putus ±20 detik.
 
 ### Tidak tersambung? (web / aplikasi tetap "menunggu wokwi")
 

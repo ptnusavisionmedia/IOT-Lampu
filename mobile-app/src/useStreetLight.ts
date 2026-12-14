@@ -131,7 +131,7 @@ export function useStreetLight(prefix: string) {
 
   /** Kirim satu atau beberapa pesan lalu tunggu telemetry yang membuktikan perintah diterapkan. */
   const command = useCallback(
-    (sends: Array<[string, unknown]>, check: (t: Telemetry) => boolean, label: string) => {
+    (sends: Array<[string, unknown]>, check: (t: Telemetry) => boolean, label: string, failText?: string) => {
       const m = mqttRef.current;
       if (!m || !m.isConnected()) {
         say({ kind: 'error', text: 'Belum tersambung ke broker' });
@@ -153,7 +153,7 @@ export function useStreetLight(prefix: string) {
       const timer = setTimeout(() => {
         waiter.current = null;
         setBusy(false);
-        say({ kind: 'error', text: 'ESP32 tidak membalas. Pastikan tab Wokwi terbuka di depan.' }, 5000);
+        say({ kind: 'error', text: failText ?? 'ESP32 tidak membalas. Pastikan tab Wokwi terbuka di depan.' }, 5000);
       }, ACK_MS);
       waiter.current = { check, timer };
     },
@@ -193,8 +193,19 @@ export function useStreetLight(prefix: string) {
     [command],
   );
 
+  const repair = useCallback(
+    () =>
+      command(
+        [['/cmd/fix', { fix: true }]],
+        (t) => !t.fault_simulated,
+        'Memperbaiki lampu…',
+        'ESP32 tidak membalas. Pastikan sketch.ino terbaru sudah ditempel di Wokwi dan tabnya terbuka di depan.',
+      ),
+    [command],
+  );
+
   return useMemo(
-    () => ({ conn, connErr, tele, deviceOnline, ageSec, log, feedback, busy, setLight, setManualOff, clearLog: () => setLog([]) }),
-    [conn, connErr, tele, deviceOnline, ageSec, log, feedback, busy, setLight, setManualOff],
+    () => ({ conn, connErr, tele, deviceOnline, ageSec, log, feedback, busy, setLight, setManualOff, repair, clearLog: () => setLog([]) }),
+    [conn, connErr, tele, deviceOnline, ageSec, log, feedback, busy, setLight, setManualOff, repair],
   );
 }

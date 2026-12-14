@@ -150,7 +150,16 @@ function Home({ prefix, onPrefix }: { prefix: string; onPrefix: (p: string) => v
         {broken && (
           <View style={st.alert} accessibilityRole="alert">
             <Text style={st.alertH}>Gangguan terdeteksi!</Text>
-            <Text style={st.alertTxt}>Lampu dipaksa mati. Tekan tombol hijau PERBAIKI di Wokwi.</Text>
+            <Text style={st.alertTxt}>Lampu dipaksa mati. Tekan Perbaiki di bawah, atau tombol hijau di Wokwi.</Text>
+            <Pressable
+              disabled={s.busy}
+              accessibilityRole="button"
+              onPress={() => { tap(); s.repair(); }}
+              style={[st.fixBtn, s.busy && { opacity: 0.5 }]}
+            >
+              <Text style={st.fixTxt}>Perbaiki lampu</Text>
+            </Pressable>
+            {!!s.feedback && <Text style={[st.status, { color: fbColor, marginTop: 8 }]}>{s.feedback.text}</Text>}
           </View>
         )}
 
@@ -349,6 +358,8 @@ function makeStyles(c: Palette) {
     alert: { marginTop: 12, borderWidth: hair, borderColor: c.bad, backgroundColor: c.panel, padding: 12 },
     alertH: { color: c.bad, fontSize: 14, fontWeight: '600', marginBottom: 2 },
     alertTxt: { color: c.ink, fontSize: 13, lineHeight: 19 },
+    fixBtn: { marginTop: 10, paddingVertical: 12, alignItems: 'center', borderRadius: 3, backgroundColor: c.ok },
+    fixTxt: { color: '#fff', fontSize: 14, fontWeight: '600' },
     conn: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingBottom: 2 },
     connTxt: { color: c.ink, fontFamily: mono, fontSize: 12, fontWeight: '500' },
     led: { width: 8, height: 8, borderRadius: 4 },
