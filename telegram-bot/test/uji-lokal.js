@@ -90,6 +90,7 @@ espClient.on("message", (topic, b) => {
   const j = JSON.parse(b.toString());
   if (topic.endsWith("/cmd/mode")) esp.mode = j.mode;
   else if (topic.endsWith("/cmd/light") && !esp.old) esp.simAdc = j.light === "SIANG" ? 500 : j.light === "MALAM" ? 3800 : -1;
+  else if (topic.endsWith("/cmd/fix")) esp.fault = false;
   else if (topic.endsWith("/cmd/threshold")) {
     esp.thrOn = j.threshold_on;
     esp.thrOff = j.threshold_off;
@@ -117,8 +118,9 @@ const bot = startBot({ TELEGRAM_CHAT_ID: String(OWNER) });
 check("bot memberi tahu pemilik saat aktif", await waitFor(() => /Bot monitoring aktif/.test(lastTo(OWNER)), 10000), lastTo(OWNER));
 await sleep(2500); // tunggu bot tersambung MQTT & menerima telemetry
 
-let r = await ask(OWNER, "/status", /ESP32: online/);
-check("/status menampilkan ESP32 online", /ESP32: online/.test(r) && /siang/.test(r), r);
+let r = await ask(OWNER, "/status", /Sambungan/);
+check("/status: sudah tersambung", /Sudah tersambung/.test(r) && /siang/.test(r), r);
+check("pesan sudah tersambung terkirim", sent.some((m) => /IoT sudah tersambung/.test(m.text)), lastTo(OWNER));
 
 r = await ask(OWNER, "🌙 Malam", /Dikonfirmasi/);
 check("tombol Malam: dikonfirmasi ESP32, lampu menyala", /Dikonfirmasi/.test(r) && /MENYALA/.test(r) && /malam/.test(r), r);
@@ -130,7 +132,7 @@ r = await ask(OWNER, "↩️ Otomatis", /Dikonfirmasi/);
 check("/otomatis: kembali otomatis, lampu menyala (malam)", /Otomatis/.test(r) && /MENYALA/.test(r), r);
 
 r = await ask(OWNER, "/siang", /Dikonfirmasi/);
-check("/siang: lampu mati", /siang/.test(r) && /⚫ mati/.test(r), r);
+check("/siang: lampu mati", /siang/.test(r) && /⚫ MATI/.test(r), r);
 
 r = await ask(OWNER, "/sensor", /Dikonfirmasi/);
 check("/sensor: kembali ke sensor LDR", /sensor LDR/.test(r), r);
@@ -151,26 +153,30 @@ await sleep(1500);
 check("perintah chat tidak berizin tidak mengubah ESP32", esp.simAdc === -1, String(esp.simAdc));
 void before;
 
-// ---- 3) peringatan alarm
+// ---- 3) gangguan dan perbaikan
 esp.simAdc = 3800;
 publishNow();
 await sleep(1500);
-const nBefore = sent.filter((m) => toChat(m, OWNER)).length;
 esp.fault = true;
-check("peringatan ALARM terkirim ke pemilik", await waitFor(() => sent.filter((m) => toChat(m, OWNER)).slice(nBefore).some((m) => /ALARM/.test(m.text)), 6000), lastTo(OWNER));
+check("pesan IoT mengalami gangguan", await waitFor(() => sent.some((m) => /mengalami gangguan/.test(m.text)), 6000), lastTo(OWNER));
 await sleep(3000);
-const alarmCount = sent.filter((m) => /🚨 ALARM/.test(m.text)).length;
-check("alarm tidak dikirim berulang (tanpa spam)", alarmCount === 1, String(alarmCount));
-esp.fault = false;
-check("pesan PULIH terkirim", await waitFor(() => sent.some((m) => /PULIH/.test(m.text)), 6000), lastTo(OWNER));
+const faultCount = sent.filter((m) => /mengalami gangguan/.test(m.text)).length;
+check("pesan gangguan tidak berulang", faultCount === 1, String(faultCount));
+r = await ask(OWNER, "🔧 Perbaiki", /Dikonfirmasi/);
+check("tombol Perbaiki memperbaiki ESP32", !esp.fault && /Dikonfirmasi/.test(r), r);
+check("pesan sudah diperbaiki terkirim", await waitFor(() => sent.some((m) => /^✅ IoT sudah diperbaiki/.test(m.text)), 6000), lastTo(OWNER));
+r = await ask(OWNER, "/perbaiki", /Tidak ada gangguan/);
+check("/perbaiki tanpa gangguan", /Tidak ada gangguan/.test(r), r);
 
-// ---- 4) ESP32 offline / online
+// ---- 4) sambungan terputus / tersambung lagi
 esp.silent = true;
-check("peringatan ESP32 offline (≈10 dtk)", await waitFor(() => sent.some((m) => /berhenti mengirim data/.test(m.text)), 20000), lastTo(OWNER));
+check("pesan sambungan terputus", await waitFor(() => sent.some((m) => /terputus\./.test(m.text)), 20000), lastTo(OWNER));
+r = await ask(OWNER, "/status", /Sambungan/);
+check("/status saat terputus", /Terputus/.test(r), r);
 r = await ask(OWNER, "/malam", /belum aktif/);
-check("perintah saat offline ditolak dengan jelas", /belum aktif/.test(r), r);
+check("perintah saat terputus ditolak dengan jelas", /belum aktif/.test(r), r);
 esp.silent = false;
-check("pesan ESP32 kembali online", await waitFor(() => sent.some((m) => /kembali online/.test(m.text)), 8000), lastTo(OWNER));
+check("pesan tersambung kembali", await waitFor(() => sent.some((m) => /tersambung kembali/.test(m.text)), 8000), lastTo(OWNER));
 
 // ---- 5) sketch lama (tanpa field sim)
 esp.old = true;
@@ -178,6 +184,16 @@ await sleep(1500);
 r = await ask(OWNER, "/malam", /versi lama/);
 check("sketch lama dikenali, pesan khusus", /versi lama/.test(r), r);
 esp.old = false;
+
+// ---- belum ada data sama sekali
+bot.child.kill();
+esp.silent = true;
+const idle = startBot({ TELEGRAM_CHAT_ID: String(OWNER) });
+check("pesan IoT belum tersambung", await waitFor(() => sent.some((m) => /belum tersambung\./.test(m.text)), 15000), lastTo(OWNER));
+r = await ask(OWNER, "/status", /Sambungan/);
+check("/status sebelum ada data", /Belum tersambung/.test(r), r);
+idle.child.kill();
+esp.silent = false;
 
 // ---- 6) token tidak bocor
 const all = JSON.stringify(sent) + bot.out.join("");

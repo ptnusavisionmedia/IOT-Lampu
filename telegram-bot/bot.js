@@ -18,7 +18,7 @@ const API_BASE = env("TELEGRAM_API_BASE", "https://api.telegram.org");
 
 const STALE_MS = 10_000; // ESP32 kirim tiap 2 dtk; lewat 10 dtk dianggap tidak aktif
 const ACK_MS = 6_000; // batas menunggu konfirmasi perintah
-const NOTIFY_COOLDOWN_MS = 60_000; // jeda minimum antar notifikasi online/offline
+const FIRST_CHECK_MS = 8_000; // setelah bot aktif, bila belum ada data: kabari "belum tersambung"
 
 const placeholder = (v) => !v || /^ISI_/i.test(v);
 const hasChat = !placeholder(CHAT_ID);
@@ -51,6 +51,7 @@ async function tg(method, body, signal) {
 const KEYBOARD = {
   keyboard: [
     [{ text: "📊 Status" }, { text: "📜 Riwayat" }],
+    [{ text: "🔧 Perbaiki" }],
     [{ text: "☀️ Siang" }, { text: "🌙 Malam" }, { text: "🔌 Sensor" }],
     [{ text: "⛔ Matikan lampu" }, { text: "↩️ Otomatis" }],
   ],
@@ -59,6 +60,7 @@ const KEYBOARD = {
 const BUTTONS = {
   "📊 Status": "/status",
   "📜 Riwayat": "/riwayat",
+  "🔧 Perbaiki": "/perbaiki",
   "☀️ Siang": "/siang",
   "🌙 Malam": "/malam",
   "🔌 Sensor": "/sensor",
@@ -80,10 +82,8 @@ let tele = null; // telemetry terakhir
 let teleAt = 0;
 let night = false;
 let events = []; // {t, type, detail}
-let prevAlarm = null;
-let deviceOnline = false;
-let lastOfflineNotice = 0;
-let offlineNotified = false;
+let prevFault = false;
+let link = "belum"; // belum | tersambung | terputus
 let notifyLamp = false;
 let prevLamp = null;
 let waiter = null;
@@ -93,21 +93,23 @@ const hhmmss = () => new Date().toTimeString().slice(0, 8);
 const MODE = { AUTO: "Otomatis", MANUAL_ON: "Manual ON", MANUAL_OFF: "Manual OFF" };
 const SIM = { SIANG: "disimulasikan siang", MALAM: "disimulasikan malam", SENSOR: "membaca sensor LDR (slider Lux Wokwi)" };
 
+const LINK = { belum: "❌ Belum tersambung", tersambung: "✅ Sudah tersambung", terputus: "🔌 Terputus" };
+
 function statusText() {
-  if (!tele) return "ESP32 belum mengirim data.\nPastikan simulasi Wokwi berjalan (tab di depan) dan topik sama.";
+  if (!tele) return `📊 Status IoT\nSambungan: ${LINK.belum}\nJalankan simulasi Wokwi (tab di depan) dan pastikan topik sama.`;
   const t = tele;
   const age = Math.round((Date.now() - teleAt) / 1000);
   const lines = [
-    "📊 Status lampu jalan",
-    online() ? `ESP32: online (data ${age} dtk lalu)` : `ESP32: TIDAK AKTIF (data terakhir ${age} dtk lalu)`,
-    `Lampu: ${t.lamp_output ? "💡 MENYALA" : "⚫ mati"}${t.mode === "MANUAL_OFF" ? " (dimatikan manual)" : ""}`,
+    "📊 Status IoT lampu jalan",
+    `Sambungan: ${online() ? LINK.tersambung : LINK.terputus} (data ${age} dtk lalu)`,
+    `${online() ? "Lampu" : "Lampu (data terakhir)"}: ${t.lamp_output ? "💡 MENYALA" : "⚫ MATI"}${t.mode === "MANUAL_OFF" ? " (dimatikan manual)" : ""}`,
+    `Gangguan: ${t.fault_simulated ? "⚠️ ADA GANGGUAN" : "tidak ada"}`,
     `Kondisi: ${night ? "🌙 malam" : "☀️ siang"} (ADC ${t.adc}; ON ≥ ${t.threshold_on}, OFF ≤ ${t.threshold_off})`,
     `Mode: ${MODE[t.mode] ?? t.mode}`,
     `Perintah: ${t.lamp_command ? "ON" : "OFF"} · Output LED: ${t.lamp_output ? "ON" : "OFF"}`,
-    `Alarm: ${t.alarm ? "🚨 ALARM (lampu gagal mengikuti perintah)" : "normal"}`,
+    `Alarm: ${t.alarm ? "🚨 ALARM" : "normal"}`,
   ];
   if (t.sim) lines.push(`Cahaya: ${SIM[t.sim] ?? t.sim}`);
-  if (t.fault_simulated) lines.push("Gangguan simulasi: AKTIF");
   return lines.join("\n");
 }
 
@@ -117,24 +119,22 @@ function onTelemetry(t) {
   if (t.adc >= t.threshold_on) night = true;
   else if (t.adc <= t.threshold_off) night = false;
 
-  // pemulihan setelah offline (hanya diberitahukan bila offline-nya juga sudah diberitahukan)
-  if (!deviceOnline) {
-    deviceOnline = true;
-    if (offlineNotified) {
-      offlineNotified = false;
-      notify("✅ ESP32 kembali online.\n\n" + statusText());
-    }
+  if (link !== "tersambung") {
+    const again = link === "terputus";
+    link = "tersambung";
+    notify(`✅ IoT sudah tersambung${again ? " kembali" : ""}.\nLampu: ${t.lamp_output ? "💡 MENYALA" : "⚫ MATI"}`);
   }
 
-  // alarm mulai / pulih (hanya saat berubah)
-  if (prevAlarm === null ? t.alarm : t.alarm !== prevAlarm) {
+  // gangguan muncul / diperbaiki (hanya saat berubah)
+  const fault = !!t.fault_simulated;
+  if (fault !== prevFault) {
     notify(
-      t.alarm
-        ? `🚨 ALARM: lampu gagal mengikuti perintah.\nPerintah ${t.lamp_command ? "ON" : "OFF"} tetapi output ${t.lamp_output ? "ON" : "OFF"} (ADC ${t.adc}, mode ${MODE[t.mode] ?? t.mode}).`
-        : "✅ PULIH: perintah dan output lampu sudah sesuai lagi.",
+      fault
+        ? "⚠️ IoT mengalami gangguan!\nLampu dipaksa mati. Tekan 🔧 Perbaiki, tombol Perbaiki di web/aplikasi, atau tombol hijau di Wokwi."
+        : `✅ IoT sudah diperbaiki.\nLampu: ${t.lamp_output ? "💡 MENYALA" : "⚫ MATI"}`,
     );
   }
-  prevAlarm = !!t.alarm;
+  prevFault = fault;
 
   if (notifyLamp && prevLamp !== null && prevLamp !== !!t.lamp_output) {
     notify(t.lamp_output ? "💡 Lampu menyala." : "⚫ Lampu mati.");
@@ -176,15 +176,11 @@ client.on("message", (topic, payload, packet) => {
   }
 });
 
-// ESP32 berhenti mengirim data -> beri tahu (maksimal sekali per menit)
+// ESP32 berhenti mengirim data -> sambungan terputus
 setInterval(() => {
-  if (deviceOnline && tele && !online()) {
-    deviceOnline = false;
-    if (Date.now() - lastOfflineNotice >= NOTIFY_COOLDOWN_MS) {
-      lastOfflineNotice = Date.now();
-      offlineNotified = true;
-      notify("⚠️ ESP32 berhenti mengirim data lebih dari 10 detik.\nCek simulasi Wokwi (Start, tab di depan, MQTT=OK).");
-    }
+  if (link === "tersambung" && !online()) {
+    link = "terputus";
+    notify("🔌 Sambungan IoT terputus.\nCek simulasi Wokwi (Start, tab di depan, MQTT=OK).");
   }
 }, 2000);
 
@@ -228,6 +224,7 @@ const HELP = [
   "Bot monitoring lampu jalan pintar",
   "",
   "/status — kondisi terbaru",
+  "/perbaiki — perbaiki gangguan",
   "/riwayat — 10 peristiwa terakhir dari ESP32",
   "/siang, /malam — simulasikan kondisi cahaya",
   "/sensor — kembali membaca slider Lux di Wokwi",
@@ -236,7 +233,7 @@ const HELP = [
   "/ambang <ON> <OFF> — ubah ambang ADC (contoh: /ambang 2500 1800)",
   "/notif lampu on|off — notifikasi tiap lampu menyala/mati",
   "",
-  "Peringatan otomatis: alarm lampu gagal, ESP32 offline/online.",
+  "Pesan otomatis: IoT gangguan/diperbaiki, tersambung/terputus.",
 ].join("\n");
 
 async function handle(chatId, raw) {
@@ -267,6 +264,11 @@ async function handle(chatId, raw) {
       return send(chatId, HELP);
     case "/status":
       return send(chatId, statusText());
+    case "/perbaiki": {
+      if (online() && !tele.fault_simulated) return send(chatId, "Tidak ada gangguan. IoT berjalan normal.");
+      const r = await command([["cmd/fix", { fix: true }]], (t) => !t.fault_simulated);
+      return send(chatId, r === "OK" ? "✅ Dikonfirmasi ESP32: IoT sudah diperbaiki.\n\n" + statusText() : r);
+    }
     case "/riwayat":
       return send(
         chatId,
@@ -350,6 +352,7 @@ async function main() {
   await tg("setMyCommands", {
     commands: [
       { command: "status", description: "Kondisi lampu terbaru" },
+      { command: "perbaiki", description: "Perbaiki gangguan" },
       { command: "riwayat", description: "Peristiwa terakhir" },
       { command: "siang", description: "Simulasikan siang" },
       { command: "malam", description: "Simulasikan malam" },
@@ -360,6 +363,9 @@ async function main() {
     ],
   }).catch((e) => log("setMyCommands gagal:", e.message));
   if (hasChat) await send(CHAT_ID, "🤖 Bot monitoring aktif. Kirim /bantuan untuk daftar perintah.");
+  setTimeout(() => {
+    if (link === "belum") notify("❌ IoT belum tersambung.\nJalankan simulasi Wokwi (Start, tab di depan).");
+  }, FIRST_CHECK_MS);
   await poll();
 }
 

@@ -12,6 +12,7 @@ ESP32 (Wokwi) ⇄ broker MQTT ⇄ bot ini ⇄ Telegram
 | Perintah | Fungsi |
 |---|---|
 | `/status` | Kondisi terbaru: online, lampu, siang/malam, ADC, mode, alarm |
+| `/perbaiki` | Perbaiki gangguan (tombol 🔧 Perbaiki, butuh sketch dengan `cmd/fix`) |
 | `/riwayat` | 10 peristiwa terakhir dari ESP32 |
 | `/siang`, `/malam` | Simulasikan kondisi cahaya (menimpa LDR) |
 | `/sensor` | Kembali membaca slider Lux di Wokwi |
@@ -22,9 +23,9 @@ ESP32 (Wokwi) ⇄ broker MQTT ⇄ bot ini ⇄ Telegram
 
 Setiap perintah menunggu **konfirmasi dari ESP32** (telemetry yang membuktikan perintah diterapkan). Bila tidak ada dalam 6 detik, bot bilang tidak ada balasan.
 
-**Peringatan otomatis** (hanya saat berubah, tanpa spam):
-- 🚨 Alarm: lampu gagal mengikuti perintah, dan ✅ pulih.
-- ⚠️ ESP32 berhenti mengirim data lebih dari 10 detik, dan ✅ kembali online (maksimal satu pesan offline per menit).
+**Pesan otomatis** (hanya saat berubah):
+- ⚠️ IoT mengalami gangguan, dan ✅ IoT sudah diperbaiki.
+- ❌ IoT belum tersambung, ✅ IoT sudah tersambung, 🔌 sambungan terputus (tidak ada data lebih dari 10 detik).
 
 ## Cara memakai
 1. **Buat bot di Telegram** (sekali, kamu sendiri): buka **@BotFather** → `/newbot` → simpan token. Bila token pernah tertempel di chat atau layar, jalankan `/revoke` dan pakai token baru.
