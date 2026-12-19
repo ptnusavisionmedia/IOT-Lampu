@@ -30,6 +30,11 @@
   h1{font-size:20px;font-weight:600;margin:0;letter-spacing:-.01em}
   .sub{color:var(--ink2);font-size:13px;margin-top:2px}
   .conn{display:flex;align-items:center;gap:8px;font:500 13px var(--mono);white-space:nowrap}
+  .hright{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+  .tg{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;background:#229ed9;color:#fff;font:600 13px var(--sans);text-decoration:none;border-radius:3px;white-space:nowrap}
+  .tg svg{width:16px;height:16px;fill:currentColor}
+  .tg:hover{background:#1b8cc2}
+  .tg:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
   .led{width:8px;height:8px;border-radius:50%;background:var(--bad)}
   .led.ok{background:var(--ok)} .led.wait{background:var(--warn)}
   main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;margin-top:24px}
@@ -115,7 +120,10 @@
       <h1>Lampu Jalan Pintar</h1>
       <div class="sub">Panel kontrol simulasi ESP32 · Wokwi</div>
     </div>
-    <div class="conn"><span class="led" id="led"></span><span id="conn">menghubungkan</span></div>
+    <div class="hright">
+      <div class="conn"><span class="led" id="led"></span><span id="conn">menghubungkan</span></div>
+      <a class="tg" href="https://t.me/lampu_jalan_siraj_bot" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.500 3.500 2.800 10.700c-.8.300-.8 1.400 0 1.600l4.700 1.500 1.800 5.600c.2.600 1 .8 1.400.3l2.600-2.500 4.800 3.500c.6.400 1.300.1 1.500-.6l3.100-15.100c.2-.8-.6-1.500-1.400-1.200zM8.500 13.500l9.400-5.800-7.300 6.900-.3 3.300z"/></svg>Buka bot Telegram</a>
+    </div>
   </header>
 
   <main>
@@ -210,7 +218,7 @@
       </section>
     </div>
   </main>
-  <footer><a href="https://t.me/lampu_jalan_siraj_bot" target="_blank" rel="noopener" style="color:var(--ink)">Buka bot Telegram</a> · Broker publik HiveMQ (wss, port 8884) · topik <span style="font-family:var(--mono)" id="pfx"></span> · <button class="link" id="chTopic" style="font-size:12px">ubah topik</button> · hanya untuk demo</footer>
+  <footer>Broker publik HiveMQ (wss, port 8884) · topik <span style="font-family:var(--mono)" id="pfx"></span> · <button class="link" id="chTopic" style="font-size:12px">ubah topik</button> · hanya untuk demo</footer>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>

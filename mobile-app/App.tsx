@@ -112,9 +112,22 @@ function Home({ prefix, onPrefix }: { prefix: string; onPrefix: (p: string) => v
             <Text style={st.h1}>Lampu Jalan Pintar</Text>
             <Text style={st.sub}>Panel kontrol simulasi ESP32 · Wokwi</Text>
           </View>
-          <View style={st.conn}>
-            <View style={[st.led, { backgroundColor: conn.color }]} />
-            <Text style={st.connTxt}>{conn.label}</Text>
+          <View style={{ alignItems: 'flex-end', gap: 10 }}>
+            <View style={st.conn}>
+              <View style={[st.led, { backgroundColor: conn.color }]} />
+              <Text style={st.connTxt}>{conn.label}</Text>
+            </View>
+            <Pressable
+              onPress={() => Linking.openURL('https://t.me/lampu_jalan_siraj_bot').catch(() => {})}
+              accessibilityRole="link"
+              accessibilityLabel="Buka bot Telegram"
+              style={st.tg}
+            >
+              <Svg width={16} height={16} viewBox="0 0 24 24">
+                <Path d="M21.5 3.5 2.8 10.7c-.8.3-.8 1.4 0 1.6l4.7 1.5 1.8 5.6c.2.6 1 .8 1.4.3l2.6-2.5 4.8 3.5c.6.4 1.3.1 1.5-.6l3.1-15.1c.2-.8-.6-1.5-1.4-1.2zM8.5 13.5l9.4-5.8-7.3 6.9-.3 3.3z" fill="#fff" />
+              </Svg>
+              <Text style={st.tgTxt}>Buka bot Telegram</Text>
+            </Pressable>
           </View>
         </View>
 
@@ -251,9 +264,6 @@ function Home({ prefix, onPrefix }: { prefix: string; onPrefix: (p: string) => v
         <View style={st.footer}>
           <Text style={st.footTxt}>Broker publik HiveMQ (wss, port 8884) · hanya untuk demo</Text>
           <Text style={[st.footTxt, { fontFamily: mono }]}>{prefix}</Text>
-          <Pressable onPress={() => Linking.openURL('https://t.me/lampu_jalan_siraj_bot').catch(() => {})} hitSlop={8} accessibilityRole="link" style={{ marginTop: 6, alignSelf: 'flex-start' }}>
-            <Text style={st.link}>Buka bot Telegram</Text>
-          </Pressable>
           <Pressable onPress={() => setSettings(true)} hitSlop={8} style={{ marginTop: 6, alignSelf: 'flex-start' }}>
             <Text style={st.link}>Ubah awalan topik</Text>
           </Pressable>
@@ -364,6 +374,8 @@ function makeStyles(c: Palette) {
     alertTxt: { color: c.ink, fontSize: 13, lineHeight: 19 },
     fixBtn: { marginTop: 10, paddingVertical: 12, alignItems: 'center', borderRadius: 3, backgroundColor: c.ok },
     fixTxt: { color: '#fff', fontSize: 14, fontWeight: '600' },
+    tg: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 12, backgroundColor: '#229ed9', borderRadius: 3 },
+    tgTxt: { color: '#fff', fontSize: 13, fontWeight: '600' },
     conn: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingBottom: 2 },
     connTxt: { color: c.ink, fontFamily: mono, fontSize: 12, fontWeight: '500' },
     led: { width: 8, height: 8, borderRadius: 4 },
