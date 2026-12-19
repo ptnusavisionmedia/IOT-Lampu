@@ -244,6 +244,7 @@ async function handle(chatId, raw) {
   if (!hasChat) {
     // mode penyiapan: bantu pengguna menemukan Chat ID, tidak ada perintah lain
     if (cmd === "/start" || cmd === "/id") {
+      log("Chat ID pengirim:", chatId);
       return send(
         chatId,
         `Chat ID Anda: ${chatId}\n\nIsi TELEGRAM_CHAT_ID=${chatId} di berkas .env, lalu jalankan ulang bot. Sebelum itu bot belum menerima perintah.`,
