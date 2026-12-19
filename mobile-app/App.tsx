@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Linking,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -250,6 +251,9 @@ function Home({ prefix, onPrefix }: { prefix: string; onPrefix: (p: string) => v
         <View style={st.footer}>
           <Text style={st.footTxt}>Broker publik HiveMQ (wss, port 8884) · hanya untuk demo</Text>
           <Text style={[st.footTxt, { fontFamily: mono }]}>{prefix}</Text>
+          <Pressable onPress={() => Linking.openURL('https://t.me/lampu_jalan_siraj_bot').catch(() => {})} hitSlop={8} accessibilityRole="link" style={{ marginTop: 6, alignSelf: 'flex-start' }}>
+            <Text style={st.link}>Buka bot Telegram</Text>
+          </Pressable>
           <Pressable onPress={() => setSettings(true)} hitSlop={8} style={{ marginTop: 6, alignSelf: 'flex-start' }}>
             <Text style={st.link}>Ubah awalan topik</Text>
           </Pressable>
