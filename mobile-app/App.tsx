@@ -128,6 +128,17 @@ function Home({ prefix, onPrefix }: { prefix: string; onPrefix: (p: string) => v
               </Svg>
               <Text style={st.tgTxt}>Buka bot Telegram</Text>
             </Pressable>
+            <Pressable
+              onPress={() => Linking.openURL('https://wokwi.com/projects/480656481276124161').catch(() => {})}
+              accessibilityRole="link"
+              accessibilityLabel="Buka simulasi Wokwi"
+              style={[st.tg, { backgroundColor: c.sel }]}
+            >
+              <Svg width={16} height={16} viewBox="0 0 24 24">
+                <Path d="M8 5v14l11-7z" fill={c.selInk} />
+              </Svg>
+              <Text style={[st.tgTxt, { color: c.selInk }]}>Buka simulasi Wokwi</Text>
+            </Pressable>
           </View>
         </View>
 

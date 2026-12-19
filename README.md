@@ -112,5 +112,10 @@ Lihat `desain-sistem.md`. Dashboard hanya menampilkan **telemetry dari ESP32**, 
 - Ambang hasil dashboard tidak disimpan setelah ESP32 reboot.
 - Pustaka MQTT `connect()` dapat memblokir beberapa detik saat jaringan bermasalah (dibatasi `setSocketTimeout(2)`); selama itu pembacaan LDR/tombol tertunda sejenak, tetapi tidak berhenti.
 
+## Tautan
+- Web: <https://smart-street-lighting.expo.app>
+- Simulasi Wokwi: <https://wokwi.com/projects/480656481276124161>
+- Bot Telegram: <https://t.me/lampu_jalan_siraj_bot>
+
 ## Hosting web
 Web sudah di-hosting di EAS Hosting: <https://smart-street-lighting.expo.app>. Sumbernya ada di `web/public/index.html`; panduan hosting dan koneksi ke Wokwi ada di `web/README.md`.
